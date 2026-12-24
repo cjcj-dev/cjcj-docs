@@ -1,4 +1,4 @@
-/* Shared cross-book navigation bar injector for cjcj-docs */
+/* Minimal cross-book navigation bar injector for cjcj-docs */
 (function () {
     "use strict";
 
@@ -45,24 +45,16 @@
         var nav = document.createElement("nav");
         nav.id = "cjcj-book-switcher";
         nav.className = "cjcj-book-switcher";
-        nav.setAttribute("aria-label", "cjcj 文档手册导航");
-
-        var brand = document.createElement("a");
-        brand.className = "cjcj-book-switcher__brand";
-        brand.href = root + "../";
-        brand.textContent = "cjcj 文档";
-        nav.appendChild(brand);
-
-        var sep = document.createElement("span");
-        sep.className = "cjcj-book-switcher__sep";
-        sep.setAttribute("aria-hidden", "true");
-        sep.textContent = "|";
-        nav.appendChild(sep);
-
-        var linksWrap = document.createElement("div");
-        linksWrap.className = "cjcj-book-switcher__links";
+        nav.setAttribute("aria-label", "cjcj 文档导航");
 
         for (var i = 0; i < items.length; i++) {
+            if (i > 0) {
+                var sep = document.createElement("span");
+                sep.className = "cjcj-book-switcher__sep";
+                sep.setAttribute("aria-hidden", "true");
+                sep.textContent = "·";
+                nav.appendChild(sep);
+            }
             var item = items[i];
             var a = document.createElement("a");
             a.className = "cjcj-book-switcher__link" + (item.id === current ? " is-active" : "");
@@ -71,15 +63,8 @@
             if (item.id === current) {
                 a.setAttribute("aria-current", "page");
             }
-            linksWrap.appendChild(a);
+            nav.appendChild(a);
         }
-
-        nav.appendChild(linksWrap);
-
-        var badge = document.createElement("span");
-        badge.className = "cjcj-book-switcher__badge";
-        badge.textContent = "v0.0.6";
-        nav.appendChild(badge);
 
         menuBar.parentNode.insertBefore(nav, menuBar.nextSibling);
     }

@@ -1,13 +1,6 @@
 # 初识仓颉语言
 
-仓颉编程语言（Cangjie）是一门面向全场景应用开发的通用编程语言，兼顾开发效率、类型与内存安全以及原生运行性能。**cjcj** 是使用仓颉语言从零自举实现的仓颉编译器、**LLVM 23.1.8** 代码生成后端与**分代并发 ZGC** 运行时工具链，向上提供与官方仓颉高度一致的语言语义与完整开发者工具集，在底层引入多项面向现代生产环境的架构升级。
-
-> **配套手册导航**
->
-> - **[API 参考手册](../../api/)**：完整 `std`（40 个包）与 `stdx`（31 个包）中文 API 参考，含 `v0.0.6` 原生 Local Mode API 与 Wasm32 覆盖说明。
-> - **[工具指南](../../tools/)**：`cjpm`、`cjdb`（LLDB 23）、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`HLE`、`LSPServer` 等完整工具链使用手册。
-
----
+仓颉编程语言（Cangjie）是一门面向全场景应用开发的通用编程语言，兼顾开发效率、类型与内存安全以及原生运行性能。**cjcj** 是使用仓颉语言从零自举实现的仓颉编译器、**LLVM 23.1.8** 代码生成后端与**分代并发 ZGC** 运行时工具链，向上提供与官方仓颉一致的语言语义与完整开发者工具集。
 
 ## 仓颉语言核心特性
 
@@ -88,9 +81,8 @@
 
 ---
 
-## 阅读路线建议
+## 下一步
 
-- **快速上手**：推荐使用 [`cjv`](https://github.com/Zxilly/cjv) 一键安装 `cjcj`（参见 [安装与环境配置](./install.md)），并跟随 [运行第一个仓颉程序](./hello_world.md) 跑通编译与运行。
-- **语言核心与运行时**：依次学习基本概念、数据类型、函数、结构体、枚举、类与接口、泛型、扩展、集合与异常处理，并按需深入了解 [局部内存管理（Local Mode）](../local_mode/local_mode.md) 与 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)。
-- **构建优化与跨平台**：查阅 [LLVM 23 后端与编译优化](../compile_and_build/llvm23_opt.md)、[交叉编译](../compile_and_build/cross_compilation.md)、[WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)，以及配套的 [API 参考手册](../../api/) 与 [工具指南](../../tools/)。
-- **版本演进**：历次发布更新与组件锚点见 [版本变更日志 (v0.0.1–v0.0.6)](../Appendix/changelog.md)。
+- 安装与上手：通过 [`cjv`](https://github.com/Zxilly/cjv) 或归档安装工具链（见 [安装与环境配置](./install.md)），然后完成 [运行第一个仓颉程序](./hello_world.md)。
+- 运行时与构建专题：按需查阅 [局部内存管理（Local Mode）](../local_mode/local_mode.md)、[分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)、[LLVM 23 后端与编译优化](../compile_and_build/llvm23_opt.md)、[交叉编译](../compile_and_build/cross_compilation.md) 与 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)。
+- 版本历史：见 [版本变更日志 (v0.0.1–v0.0.6)](../Appendix/changelog.md)。

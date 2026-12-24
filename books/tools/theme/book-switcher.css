@@ -1,127 +1,80 @@
-/* Shared cross-book top navigation bar for cjcj-docs (guide / api / tools / portal) */
+/* Minimal cross-book navigation bar for cjcj-docs */
 
-:root {
+:root,
+.light,
+html:not(.js) {
     --cjcj-nav-bg: var(--bg, #ffffff);
-    --cjcj-nav-border: var(--table-border-color, #e5e7eb);
-    --cjcj-nav-text: var(--fg, #1f2937);
-    --cjcj-nav-muted: var(--icons, #6b7280);
-    --cjcj-nav-hover-bg: rgba(59, 130, 246, 0.08);
-    --cjcj-nav-active-bg: rgba(37, 99, 235, 0.12);
-    --cjcj-nav-active-text: #1d4ed8;
-    --cjcj-nav-badge-bg: rgba(37, 99, 235, 0.1);
-    --cjcj-nav-badge-text: #1d4ed8;
+    --cjcj-nav-border: var(--table-border-color, #e4e4e4);
+    --cjcj-nav-text: #515a6e;
+    --cjcj-nav-sep: #b0b7c3;
+    --cjcj-nav-active: #0a59f7;
 }
 
-.navy, .coal, .ayu {
-    --cjcj-nav-hover-bg: rgba(96, 165, 250, 0.14);
-    --cjcj-nav-active-bg: rgba(96, 165, 250, 0.22);
-    --cjcj-nav-active-text: #93c5fd;
-    --cjcj-nav-badge-bg: rgba(96, 165, 250, 0.18);
-    --cjcj-nav-badge-text: #93c5fd;
+.navy,
+.coal,
+.ayu {
+    --cjcj-nav-text: #9aa3b5;
+    --cjcj-nav-sep: #5b6375;
+    --cjcj-nav-active: #6595fb;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not(.js) {
+        --cjcj-nav-text: #9aa3b5;
+        --cjcj-nav-sep: #5b6375;
+        --cjcj-nav-active: #6595fb;
+    }
 }
 
 .rust {
-    --cjcj-nav-hover-bg: rgba(180, 83, 9, 0.09);
-    --cjcj-nav-active-bg: rgba(180, 83, 9, 0.16);
-    --cjcj-nav-active-text: #9a3412;
-    --cjcj-nav-badge-bg: rgba(180, 83, 9, 0.12);
-    --cjcj-nav-badge-text: #9a3412;
+    --cjcj-nav-text: #5a524a;
+    --cjcj-nav-sep: #a0968c;
+    --cjcj-nav-active: #0a59f7;
 }
 
 .cjcj-book-switcher {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     padding: 6px 14px;
     border-bottom: 1px solid var(--cjcj-nav-border);
     background-color: var(--cjcj-nav-bg);
-    font-size: 1.35rem;
-    line-height: 1.4;
-    flex-wrap: wrap;
-    z-index: 90;
-}
-
-.cjcj-book-switcher__brand {
-    font-weight: 700;
-    color: var(--cjcj-nav-text);
-    text-decoration: none;
-    padding: 4px 8px;
-    border-radius: 6px;
-    margin-right: 4px;
-    letter-spacing: 0.01em;
-}
-
-.cjcj-book-switcher__brand:hover {
-    background-color: var(--cjcj-nav-hover-bg);
-    text-decoration: none;
+    font-size: 1.3rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .cjcj-book-switcher__sep {
-    color: var(--cjcj-nav-muted);
-    opacity: 0.45;
+    color: var(--cjcj-nav-sep);
     user-select: none;
-    padding: 0 2px;
-}
-
-.cjcj-book-switcher__links {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
 }
 
 .cjcj-book-switcher__link {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 6px;
     color: var(--cjcj-nav-text);
     text-decoration: none;
-    font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
-    white-space: nowrap;
+    font-weight: 400;
 }
 
 .cjcj-book-switcher__link:hover {
-    background-color: var(--cjcj-nav-hover-bg);
-    color: var(--cjcj-nav-active-text);
-    text-decoration: none;
+    color: var(--cjcj-nav-active);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .cjcj-book-switcher__link.is-active {
-    background-color: var(--cjcj-nav-active-bg);
-    color: var(--cjcj-nav-active-text);
+    color: var(--cjcj-nav-active);
     font-weight: 600;
-}
-
-.cjcj-book-switcher__badge {
-    margin-left: 6px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 1.15rem;
-    font-weight: 600;
-    background-color: var(--cjcj-nav-badge-bg);
-    color: var(--cjcj-nav-badge-text);
-    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 @media (max-width: 640px) {
     .cjcj-book-switcher {
         justify-content: flex-start;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        padding: 6px 10px;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .cjcj-book-switcher__brand,
-    .cjcj-book-switcher__sep {
-        display: none;
-    }
-
-    .cjcj-book-switcher__links {
-        flex-wrap: nowrap;
+        padding: 6px 12px;
     }
 }
 

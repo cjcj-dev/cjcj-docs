@@ -54,6 +54,24 @@ cat > "${SITE_DIR}/guide/index.html" <<'EOF'
 </html>
 EOF
 
+# Replace site/api/index.html with a canonical redirect to std/std_module_overview.html
+# so all relative links inside the first chapter (at depth 1) always resolve accurately.
+cat > "${SITE_DIR}/api/index.html" <<'EOF'
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>仓颉 (cjcj) API 参考手册</title>
+    <link rel="canonical" href="std/std_module_overview.html">
+    <meta http-equiv="refresh" content="0; url=std/std_module_overview.html">
+    <script>window.location.replace("std/std_module_overview.html" + window.location.hash);</script>
+</head>
+<body>
+    <p>正在跳转至 <a href="std/std_module_overview.html">仓颉编程语言标准库概述</a>…</p>
+</body>
+</html>
+EOF
+
 # Legacy compatibility redirects for pre-v0.0.6 single-book URLs
 mkdir -p "${SITE_DIR}/dev-guide/first_understanding"
 cat > "${SITE_DIR}/dev-guide/index.html" <<'EOF'

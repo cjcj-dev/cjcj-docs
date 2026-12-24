@@ -1,7 +1,5 @@
 # Summary
 
-[API 参考首页](README.md)
-
 # 标准库 API (std)
 
 - [仓颉编程语言标准库概述](std/std_module_overview.md)

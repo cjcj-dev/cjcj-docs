@@ -1,13 +1,33 @@
-/* Custom typography, tables, and callout styling for cjcj-docs */
+/* Custom typography, Cangjie blue accent, tables, and callout styling for cjcj-docs */
 
-:root {
-    --cjcj-callout-bg: rgba(59, 130, 246, 0.08);
-    --cjcj-callout-border: #3b82f6;
+:root,
+.light,
+html:not(.js) {
+    --links: #0a59f7;
+    --sidebar-active: #0a59f7;
+    --sidebar-header-border-color: #0a59f7;
+    --cjcj-callout-border: #0a59f7;
+    --cjcj-callout-bg: rgba(10, 89, 247, 0.06);
 }
 
-.navy, .coal, .ayu {
-    --cjcj-callout-bg: rgba(96, 165, 250, 0.12);
-    --cjcj-callout-border: #60a5fa;
+.navy,
+.coal,
+.ayu {
+    --links: #6595fb;
+    --sidebar-active: #6595fb;
+    --sidebar-header-border-color: #6595fb;
+    --cjcj-callout-border: #6595fb;
+    --cjcj-callout-bg: rgba(101, 149, 251, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not(.js) {
+        --links: #6595fb;
+        --sidebar-active: #6595fb;
+        --sidebar-header-border-color: #6595fb;
+        --cjcj-callout-border: #6595fb;
+        --cjcj-callout-bg: rgba(101, 149, 251, 0.1);
+    }
 }
 
 body {
@@ -41,7 +61,7 @@ body {
     border-left: 4px solid var(--cjcj-callout-border);
     background-color: var(--cjcj-callout-bg);
     padding: 0.75em 1.1em;
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 4px 4px 0;
     margin: 1.2em 0;
 }
 
