@@ -1,27 +1,21 @@
 # 部署仓颉运行时
 
-为了使仓颉可执行程序能够在不同的操作系统环境中正常运行，仓颉语言提供了一套运行时（`runtime`）环境。该运行时环境为仓颉可执行程序提供了对内存和其他系统资源的访问，例如在运行过程中依赖的仓颉动态库。
+为了使仓颉可执行程序能够在不同的操作系统环境中正常运行，仓颉语言提供了一套运行时（`runtime`）环境。该运行时环境为仓颉可执行程序提供分代并发 ZGC 垃圾回收、`cjthread` 调度以及其他系统资源访问能力。
 
-安装完整的仓颉工具链包含了仓颉代码编译环境和仓颉运行时的安装（详情请参见[安装仓颉工具链](../first_understanding/install.md)章节）。如果不需要编译代码，仅仅是运行可执行程序，也可以在环境中独立部署运行时。
+安装完整的仓颉工具链包含了编译环境和运行时的安装（详情请参见 [安装与环境配置](../first_understanding/install.md)）。如果不需要编译代码，仅仅是运行动态链接的可执行程序，也可以在目标环境中独立部署运行时动态库。`cjcj` 已全面移除 `libboundscheck` 外部运行时依赖，只需部署 SDK 中的 `runtime/lib/<platform>_cjnative` 目录即可。
 
-本节介绍仓颉运行时的部署。
-
-**值得注意的是**，编译时使用[全静态链接](../Appendix/compile_options.md#--static)仓颉库，运行时模块已在编译时嵌入到可执行文件中，因此无需在运行环境额外部署运行时，可直接在运行环境中运行编译所得的可执行文件。
+**值得注意的是**，编译时使用 [全静态链接](../Appendix/compile_options.md#--static) 仓颉库（或 `--static-std` 静态链接标准库），运行时模块会在编译时直接嵌入到可执行文件中，无需在目标环境额外配置动态库路径。
 
 ## Linux
 
-1. 首先请前往仓颉官方发布渠道，下载适配平台架构的安装包：
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cangjie-sdk-linux-x64-x.y.z.tar.gz`：适用于 x86_64 架构 Linux 系统的仓颉工具链。
-    - `cangjie-sdk-linux-aarch64-x.y.z.tar.gz`：适用于 aarch64 架构 Linux 系统的仓颉工具链。
+    - `cjcj-0.0.5-linux-x64.tar.gz`：适用于 x86_64 架构 Linux 系统。
+    - `cjcj-0.0.5-linux-aarch64.tar.gz`：适用于 aarch64 架构 Linux 系统。
 
-2. 请将下载的安装包解压到合适的目录。
+2. 将下载的安装包解压到合适的目录。解压后的 `cangjie/runtime` 目录存放了仓颉 `runtime` 的全部动态库。
 
-    解压完成后，可以在当前工作路径下看到一个名为 `cangjie` 的目录，其中存放了仓颉工具链的全部内容。
-
-    `cangjie` 目录下的 `runtime` 目录，即为运行时库，存放了仓颉 `runtime` 的全部动态库。
-
-3. 请在运行环境执行如下命令完成 `runtime` 的部署（其中 `${CANGJIE_HOME}` 请修改为 `cangjie` 目录所在的路径，`${hw_arch}` 请修改为对应的硬件架构）：
+3. 在运行环境执行如下命令完成 `runtime` 的部署（将 `${CANGJIE_HOME}` 修改为 `cangjie` 目录所在路径，`${hw_arch}` 修改为 `x86_64` 或 `aarch64`）：
 
     ```bash
     export LD_LIBRARY_PATH=${CANGJIE_HOME}/runtime/lib/linux_${hw_arch}_cjnative:${LD_LIBRARY_PATH}
@@ -29,51 +23,41 @@
 
 ## macOS
 
-1. 首先请前往仓颉官方发布渠道，下载适配平台架构的安装包：
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cangjie-sdk-mac-x64-x.y.z.tar.gz`：适用于 x86_64 架构 macOS 系统的仓颉工具链。
-    - `cangjie-sdk-mac-aarch64-x.y.z.tar.gz`：适用于 aarch64/arm64 架构 macOS 系统的仓颉工具链。
+    - `cjcj-0.0.5-darwin-arm64.tar.gz`：适用于 Apple Silicon (aarch64) macOS 系统。
+    - `cjcj-0.0.5-darwin-x64.tar.gz`：适用于 Intel (x86_64) macOS 系统。
 
-2. 请将下载的安装包解压到合适的目录。
+2. 解压至合适的目录，定位其中的 `cangjie/runtime` 目录。
 
-    解压完成后，可以在当前工作路径下看到一个名为 `cangjie` 的目录，其中存放了仓颉工具链的全部内容。
-
-    `cangjie` 目录下的 `runtime` 目录，即为运行时库，存放了仓颉 `runtime` 的全部动态库。
-
-3. 请在运行环境执行如下命令完成 `runtime` 的部署（其中 `${CANGJIE_HOME}` 请修改为 `cangjie` 目录所在的路径，`${hw_arch}` 请修改为对应的硬件架构）：
+3. 在运行环境执行如下命令完成 `runtime` 的部署（`${hw_arch}` 为 `aarch64` 或 `x86_64`）：
 
     ```bash
-    export DYLD_LIBRARY_PATH=${CANGJIE_HOME}/runtime/lib/darwin_${hw_arch}_cjnative:${DYLD_LIBRARY_PATH}
+    export DYLD_FALLBACK_LIBRARY_PATH=${CANGJIE_HOME}/runtime/lib/darwin_${hw_arch}_cjnative:${DYLD_FALLBACK_LIBRARY_PATH}
     ```
 
 ## Windows
 
-1. 首先请前往仓颉官方发布渠道，下载适配平台架构的安装包：
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.5-windows-x64.zip`。
 
-    - `cangjie-sdk-windows-x64-x.y.z.zip`：适用于 x86_64 架构 Windows 系统的仓颉工具链。
+2. 解压至合适的目录，定位其中的 `cangjie\runtime` 目录。
 
-2. 请将下载的安装包解压到合适的目录。
-
-    解压完成后，可以在当前工作路径下看到一个名为 `cangjie` 的目录，其中存放了仓颉工具链的全部内容。
-
-    `cangjie` 目录下的 `runtime` 目录，即为运行时库，存放了仓颉 `runtime` 的全部动态库。
-
-3. 此处为开发者提供三种环境下部署 `runtime` 的方法，可以根据使用习惯及环境配置，选择一种执行（其中 `${CANGJIE_HOME}` 请修改为 `cangjie` 目录所在的路径，`${hw_arch}` 请修改为对应的硬件架构）：
+3. 按所用命令行环境将运行时库目录加入 `PATH`（将 `${CANGJIE_HOME}` 修改为 `cangjie` 目录所在路径）：
 
     - 若使用 Windows 命令提示符（CMD）环境，请执行：
 
-        ```bash
-        set "PATH=${CANGJIE_HOME}\runtime\lib\windows_x86_64_cjnative;%PATH%;"
+        ```cmd
+        set "PATH=${CANGJIE_HOME}\runtime\lib\windows_x86_64_cjnative;%PATH%"
         ```
 
     - 若使用 PowerShell 环境，请执行：
 
-        ```bash
+        ```powershell
         $env:PATH = "${CANGJIE_HOME}\runtime\lib\windows_x86_64_cjnative;" + $env:Path
         ```
 
-    - 若使用 MSYS shell、bash 等环境，请执行：
+    - 若使用 Git Bash / MSYS2 环境，请执行：
 
         ```bash
-        export PATH=${CANGJIE_HOME}/runtime/lib/windows_x86_64_cjnative
+        export PATH="${CANGJIE_HOME}/runtime/lib/windows_x86_64_cjnative:${PATH}"
         ```

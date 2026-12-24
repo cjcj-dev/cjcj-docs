@@ -1,19 +1,22 @@
 # `cjc` 使用
 
-`cjc`是仓颉编程语言的编译命令，其提供了丰富的功能及对应的编译选项，本章将对基本使用方法进行介绍。
+`cjc` 是仓颉编程语言的编译命令，在 `cjcj` 工具链中由纯仓颉语言自举实现，驱动 **LLVM 23.1.8** 进程内代码生成与默认 LLD 链接器，提供丰富的编译、优化、交叉编译与诊断选项。本章介绍 `cjc` 的基本使用方法。
 
-> **cjcj 编译器说明**
+> **进阶能力索引**
 >
-> 在 `cjcj` 工具链中，`cjc` 为纯仓颉语言自举实现并驱动 **LLVM 23.1.8** 进程内代码生成与默认 LLD 链接器。除官方标准选项外，`cjcj` 还提供 `--target-cpu`、`--time-trace`、`--enable-local-mode`、`--target=wasm32-wasi`、`--wasm-threads` / `--wasm-tail-call` / `--wasm-relaxed-simd`、`--lto-keep-pkg-visibility` 以及 `CJCJ_VERIFY_IR=1` 等增强能力；详见第一部分的 [LLVM 23 后端与编译优化](../../cjcj/llvm23_opt.md) 与 [WebAssembly (Wasm32) 开发指南](../../cjcj/wasm32.md)。
+> 除常规编译选项外，`cjc` 还支持：
+> - `-O2` / `-O3` / `-Os` / `-Oz`、ThinLTO（含 WPD 全程序去虚化）、`--target-cpu`、`--time-trace`、代码混淆、Sanitizer 与 `CJCJ_VERIFY_IR=1` 校验：详见 [LLVM 23 后端与编译优化](./llvm23_opt.md)；
+> - 实验性 Local Mode（`--experimental --enable-local-mode`）：详见 [局部内存管理（Local Mode）](../local_mode/local_mode.md)；
+> - Android / OpenHarmony / iOS / Windows 交叉编译：详见 [交叉编译](./cross_compilation.md)；
+> - WebAssembly 后端（`--target=wasm32-wasi`、`--wasm-threads` / `--wasm-tail-call` / `--wasm-relaxed-simd`）：详见 [WebAssembly (Wasm32) 开发指南](./wasm32.md)。
 
-
-`cjc-frontend` （仓颉前端编译器）会随 `cjc` 一起通过 `Cangjie SDK` 提供，`cjc-frontend` 能够将仓颉源码编译至仓颉的中间表示 （`LLVM IR`）。 `cjc-frontend` 仅进行仓颉代码的前端编译，虽然 `cjc-frontend` 和 `cjc` 共享部分编译选项，但编译流程会在前端编译结束时中止。使用 `cjc` 时仓颉编译器会自动进行前端、后端的编译以及链接工作。`cjc-frontend` 仅作为前端编译器的实体体现提供，除编译器开发者外，仓颉代码的编译应优先使用 `cjc` 。
+`cjc-frontend`（仓颉前端编译器）会随 `cjc` 一起通过 SDK 提供，能够将仓颉源码编译至中间表示（`LLVM IR`）。`cjc-frontend` 仅执行前端编译并在生成 IR 后中止；日常开发与发布构建应始终优先使用 `cjc`，由其自动完成前端编译、LLVM 优化与链接全过程。
 
 ## `cjc` 基本使用方法
 
-本节介绍 `cjc` 的基本使用方法。关于编译选项详情，请查阅 [cjc 编译选项](../Appendix/compile_options.md)章节。
+关于完整编译选项说明，请查阅附录 [`cjc` 编译选项](../Appendix/compile_options.md) 章节。
 
-`cjc` 的使用方式如下：
+`cjc` 的基本调用方式如下：
 
 ```shell
 cjc [option] file...
@@ -35,6 +38,4 @@ main() {
 $ cjc hello.cj
 ```
 
-此时工作目录下会新增可执行文件 `main` ，`cjc` 默认会将给定源代码文件编译成可执行文件，并将可执行文件命名为 `main`。
-
-以上为不给任何编译选项时 `cjc` 的默认行为，可以通过使用编译选项来控制 `cjc` 的行为，例如让 `cjc` 进行整包编译，又或者是指定输出文件的名字。
+此时工作目录下会新增可执行文件 `main`（Windows 下为 `main.exe`）。`cjc` 默认将给定源代码文件编译为可执行文件并命名为 `main`；通过 `-o`、`-O2`、`-p`、`--output-type` 等选项可以进一步控制输出文件名、优化级别、整包编译以及库文件产物类型。

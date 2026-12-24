@@ -12,7 +12,7 @@
 - macOS Apple Silicon：`cjcj-0.0.5-darwin-arm64-wasm.tar.gz`
 - Windows x64：`cjcj-0.0.5-windows-x64-wasm.zip`
 
-解压并激活 `envsetup` 即可开始编译（安装方法见 [安装与环境配置](./install.md)）。
+解压并激活 `envsetup` 即可开始编译（安装方法见 [安装与环境配置](../first_understanding/install.md)，其他目标的交叉编译包见 [交叉编译](./cross_compilation.md)）。
 
 ---
 
@@ -33,7 +33,7 @@ main() {
 cjc --target=wasm32-wasi -O2 hello.cj -o hello.wasm
 ```
 
-> **提示**：对于体积敏感的 Web / 边缘部署，可以改用 `-Oz` 优化级别以显著减小 `.wasm` 产物体积。
+> **提示**：对于体积敏感的 Web / 边缘部署，可以改用 `-Oz` 优化级别以显著减小 `.wasm` 产物体积（参见 [LLVM 23 后端与编译优化](./llvm23_opt.md)）。
 
 ### 2. 运行 `.wasm` 模块
 
@@ -80,7 +80,7 @@ wasmtime hello.wasm
 
 ## Wasm32 垃圾回收与 `CJ_WASM_GOGC` 调优
 
-不同于原生平台的分代并发 ZGC，Wasm32 平台采用专为线性内存设计的**非移动精确标记-清除（Non-Moving Mark-Sweep）回收器**，在 `v0.0.5` 中完成了深度分配与回收性能优化：
+不同于原生平台的 [分代并发 ZGC](../concurrency/zgc_runtime.md)，Wasm32 平台采用专为线性内存设计的**非移动精确标记-清除（Non-Moving Mark-Sweep）回收器**，在 `v0.0.5` 中完成了深度分配与回收性能优化：
 
 - **线性内存堆布局**：按 Wasm 页从线性内存通过 `memory.grow` 按需扩展，内部划分为 4 KiB 块、分档小对象 size class、大对象连续块区间以及按 8 字节粒度维护的旁路分配/标记位图。
 - **v0.0.5 分配与回收优化**：新增**块内位图游标**、**4 级空闲区间索引**、**TLAB 批量分配**与**双位图交换（Double-Bitmap Swap）**，大幅降低高频分配与清扫开销。
@@ -96,7 +96,7 @@ wasmtime hello.wasm
 | `CJ_WASM_GC_STATS` | 关闭 | 设为 `1` 时在进程退出或回收阶段打印 Wasm 堆与 GC 统计信息（堆字节数、存活字节数、累计分配/释放量、回收次数等）。 |
 | `CJ_WASM_GC_VERIFY` | 关闭 | 设为 `1` 在退出时执行全堆元数据一致性校验并输出一行摘要至 `stderr`；设为 `2` 额外列出所有无法追踪的 `TypeInfo` 名称。校验失败以退出码 `139` 终止。 |
 | `CJ_WASM_GC_EVERY` | 关闭 | 设为 `1` 时在**每次**托管分配都强制执行一次完整 GC（用于测试阴影根栈覆盖度）。 |
-| `CJ_WASM_GC_POISON` | 关闭 | 设为 `1` 时对已回收对象槽位写入毒化字节模式，辅助定位生命周期问题。 |
+| `CJ_WASM_GC_POISON` | 关闭 | 设为 `1` 时对已回收对象槽位写入特定哨兵字节模式，辅助定位生命周期问题。 |
 | `CJ_WASM_HEAP_REDZONE` | 关闭 | 设为 `1` 时为每次分配附加 16 字节红区保护并启用回收槽位填充。 |
 | `CJ_WASM_TRAP_ON_UNSUPPORTED` | 关闭 | 设为 `1` 时在触及未支持特性处立即触发 Wasm `unreachable` trap，而非以错误码 `135` 退出。 |
 
@@ -126,7 +126,7 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 > **当前 Wasm32 运行时已知边界**
 >
-> - 不支持 Local Mode（`--enable-local-mode` 在 Wasm32 目标上会被编译器显式拒绝）。
+> - 不支持 [Local Mode](../local_mode/local_mode.md)（`--enable-local-mode` 在 Wasm32 目标上会被编译器显式拒绝）。
 > - Wasm32 GC 为非移动、非分代、单周期同步 Mark-Sweep；线性内存按 WebAssembly 规范只增不减（回收空间留在堆内部空闲表复用，不归还宿主）。
 > - `WeakRef` 当前按强引用追踪，对象 finalizer 不会执行；不支持动态加载（`LoadCJLibrary`）。
 

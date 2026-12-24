@@ -23,7 +23,7 @@
 
 ## 环境变量调优手册
 
-所有 `cj*` 运行时环境变量均可在启动仓颉可执行程序前直接导出；若程序内置了 `RuntimeConfigEntryV1` 配置表，**环境变量的优先级高于内嵌默认值**。
+所有 `cj*` 运行时环境变量均可在启动仓颉可执行程序前直接导出；若程序内置了 `RuntimeConfigEntryV1` 配置表，**环境变量的优先级高于内嵌默认值**。更多通用运维日志与 GWP-Asan 环境变量也可参阅 [runtime 环境变量使用手册](../Appendix/runtime_env.md)。
 
 > **大小与时间单位语法**
 >
@@ -42,7 +42,7 @@
 | `cjHeapBacking` | 自动 | Linux 堆物理内存后端选择（如显式 `memfd` 或匿名映射）。 |
 | `cjAllocateHeapAt` | 未设置 | Linux 上指定托管堆映射的挂载点路径（如大页文件系统路径）。 |
 | `cjRegionSize` | Linux/macOS/Windows 默认 `64KB`，OHOS/Android 默认 `1024KB` | 区域大小配置，合法范围 `[系统页大小, 2048KB]`。 |
-| `cjLocalRegionMaxSize` | 运行时默认 | Local Mode 单区域容量上限（仅在启用 Local Mode 时相关）。 |
+| `cjLocalRegionMaxSize` | 运行时默认 | Local Mode 单区域容量上限（仅在启用 [Local Mode](../local_mode/local_mode.md) 时相关）。 |
 
 ### 2. GC 并发线程与分代策略
 

@@ -21,3 +21,5 @@ let fut = spawn {
 > **注意：**
 >
 > 本文档在没有歧义的情况下将直接以**线程**简化对**仓颉线程**的指代。
+>
+> 关于 `cjthread` 调度器配置（`cjProcessorNum`、`cjStackSize`）、线程握手安全点以及低停顿垃圾回收机制，请进一步参阅本章的 [分代并发 ZGC 运行时](./zgc_runtime.md)。

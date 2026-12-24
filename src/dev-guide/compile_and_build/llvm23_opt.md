@@ -97,7 +97,7 @@ cjc -O2 --target-cpu=apple-m1 main.cj -o app_m1
 | `--obf-sym-output-mapping=<file>` | 导出本次编译生成的符号映射表（供 `cjtrace-recover` 还原线上堆栈）。 |
 | `--obf-apply-mapping-file=<file>` | 应用已有符号映射文件。 |
 
-完整混淆配置项与堆栈还原流程可同时参考 [编译选项附录](../dev-guide/Appendix/compile_options.md) 与 [异常堆栈信息还原工具](../tools/cmd-tools/cjtrace_recover_manual.md)。
+完整混淆配置项与堆栈还原流程可同时参考 [`cjc` 编译选项](../Appendix/compile_options.md) 与 [异常堆栈信息还原工具](../../tools/cmd-tools/cjtrace_recover_manual.md)。
 
 ---
 

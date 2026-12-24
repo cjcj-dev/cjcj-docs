@@ -1,6 +1,12 @@
 # runtime 环境变量使用手册
 
-本节介绍 `runtime`（运行时）所提供的环境变量。
+本节介绍 `runtime`（运行时）所提供的通用环境变量、运维日志与 GWP-Asan 检测配置。
+
+> **关于 `cjcj` 分代并发 ZGC 调优参数**
+>
+> `cjcj` 默认运行分代并发 ZGC（Generational ZGC），核心堆内存、物理页归还与并发线程调优请以 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册) 为准（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjLocalRegionMaxSize`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）与 `MRT_GC_LOG=1`）。
+>
+> 下文中部分面向传统堆水线 GC 的遗留参数（如 `cjExemptionThreshold`、`cjHeapUtilization`、`cjHeapGrowth`、`cjAllocationRate`、`cjAllocationWaitTime`、`cjGCThreshold`、`cjGarbageThreshold`、`cjGCInterval`）仅作上游兼容参考。
 
 在 Linux shell 与 macOS shell 中，可以使用以下方式设置仓颉运行时提供的环境变量：
 

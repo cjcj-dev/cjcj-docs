@@ -1,12 +1,12 @@
-# Local Mode 模态类型
+# 局部内存管理（Local Mode）
 
-**Local Mode（模态类型 / 局部模式）** 是仓颉语言中用于静态约束对象生命周期的实验性特性。在默认情况下，仓颉的堆对象由垃圾回收器（ZGC）管理；而在解析、字符串拼接、临时容器构建等高频短生命周期场景中，通过 Local Mode 向编译器声明「对象不会逃逸出当前函数（或调用者）」，运行时即可将其分配在函数专属的 **local region** 中，函数返回时整块一次性释放，从而显著降低 GC 分配率与内存峰值。
+**Local Mode（模态类型 / 局部模式）** 是仓颉语言中用于静态约束对象生命周期的实验性特性。在默认情况下，仓颉的堆对象由垃圾回收器（参见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)）管理；而在解析、字符串拼接、临时容器构建等高频短生命周期场景中，通过 Local Mode 向编译器声明「对象不会逃逸出当前函数（或调用者）」，运行时即可将其分配在函数专属的 **local region** 中，函数返回时整块一次性释放，从而显著降低 GC 分配率与内存峰值。
 
 > **cjcj 平台支持现状（v0.0.3+）**
 >
-> `cjcj` 已在**全部非 Wasm 原生目标**（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及对应移动原生目标）上打通 Local Mode 完整前端检查、CHIR 语义建模与运行时 local region 降级，并在 `v0.0.4`–`v0.0.5` 期间持续修复了泛型重载/特化、接收者捕获与默认参数辅助函数中的三态模式传播边界。
+> 在 `cjcj` 工具链中，Local Mode 通过 `--experimental --enable-local-mode` 开启，并已在**全部非 Wasm 原生目标**（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及对应移动原生目标）上打通完整前端检查、CHIR 语义建模与运行时 local region 降级。`v0.0.4`–`v0.0.5` 进一步修复了泛型重载/特化、接收者捕获与默认参数辅助函数中的三态模式传播边界。
 >
-> 当前在 **Wasm32 目标**（`wasm32-wasi` / `wasm32-js`）及 `--incremental-compile`、`--emit-chir`、`--common-part-chir` 组合下，编译器会显式拒绝开启 Local Mode。
+> 当前在 **Wasm32 目标**（`wasm32-wasi` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）及 `--incremental-compile`、`--emit-chir`、`--common-part-chir` 组合下，编译器会显式拒绝开启 Local Mode。
 
 ---
 
@@ -51,7 +51,7 @@ compile-option = "--experimental --enable-local-mode"
 
 - `T @ ~local <: T @ local?` 且 `T @ local! <: T @ local?`：声明为 `@ local?` 的参数或变量可以同时接受普通值与 local 值，非常适合编写同时兼容两种模式的只读/工具函数。
 - `T @ ~local` 与 `T @ local!` **互不为子类型**：
-  - 不能将 `@ local!` 赋给 `@ ~local`（防止悬空引用逃逸出函数）；
+  - 不能将 `@ local!` 赋给 `@ ~local`（防止失效引用逃逸出函数）；
   - 也不能直接将非 `Copyable` 的 `@ ~local` 赋给 `@ local!`（因为程序允许向 `@ local!` 对象的字段写入其他同区域 local 对象）。
 
 ---
@@ -209,5 +209,5 @@ class Buffer {
 
 - **优先在热点路径使用**：对每次请求/每帧都会分配大量短命对象（如词法分析缓冲、临时切片、中间 AST/JSON 节点）的函数收益最大；对只执行一次的初始化逻辑不必强行标注。
 - **公共 API 优先用 `@ local?`**：若工具函数只读取参数而不将其保存或返回，把参数标为 `T @ local?` 即可零成本同时服务 `@ ~local` 与 `@ local!` 调用方。
-- **控制单次 local region 上限**：运行时可通过环境变量 `cjLocalRegionMaxSize` 调整 local region 容量上限，避免在深层递归或超大对象场景下过度占用局部区域内存。
+- **控制单次 local region 上限**：运行时可通过环境变量 `cjLocalRegionMaxSize` 调整 local region 容量上限（参见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)），避免在深层递归或超大对象场景下过度占用局部区域内存。
 - **注意工具兼容性**：由于 Local Mode 仍为实验特性，使用前建议确认目标工具（如 `cjfmt` / `cjlint` / `LSPServer`）版本对新语法的解析支持，且跨包使用时保持 SDK 版本一致。
