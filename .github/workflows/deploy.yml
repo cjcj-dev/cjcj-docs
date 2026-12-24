@@ -1,4 +1,4 @@
-name: Deploy mdBook to GitHub Pages
+name: Deploy mdBook to EdgeOne Makers
 
 on:
   push:
@@ -8,48 +8,76 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: edgeone-production
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       MDBOOK_VERSION: "0.5.4"
+      MDBOOK_SHA256: "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
 
       - name: Install mdBook
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
-            | tar -xz -C "$HOME/.local/bin"
+          curl -fsSL --retry 3 "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o "$RUNNER_TEMP/mdbook.tar.gz"
+          echo "$MDBOOK_SHA256  $RUNNER_TEMP/mdbook.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/mdbook.tar.gz" -C "$HOME/.local/bin" mdbook
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mdbook" --version
 
       - name: Build all books and portal
-        run: bash scripts/build-all.sh
+        run: |
+          bash scripts/build-all.sh
+          echo "$GITHUB_SHA" > site/revision.txt
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./site
+      - name: Install Makers SDK
+        run: npm install --prefix "$RUNNER_TEMP/makers" --ignore-scripts --no-audit --no-fund @edgeone/makers-sdk@0.5.5
 
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Deploy to EdgeOne Makers
+        env:
+          EDGEONE_PROJECT_ID: ${{ vars.EDGEONE_PROJECT_ID }}
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+        working-directory: ${{ runner.temp }}/makers
+        run: |
+          test -n "$EDGEONE_PROJECT_ID" && test -n "$EDGEONE_API_TOKEN" || exit 1
+          node --input-type=module <<'JS'
+          import { Makers } from '@edgeone/makers-sdk';
+          const makers = new Makers({ token: process.env.EDGEONE_API_TOKEN, region: 'china' });
+          const result = await makers.deployments.deploy({
+            projectId: process.env.EDGEONE_PROJECT_ID,
+            env: 'Production',
+            artifact: { directory: process.env.GITHUB_WORKSPACE + '/site' },
+            wait: true,
+          });
+          console.log(result.deploymentId, result.status);
+          if (result.status !== 'Success') process.exit(1);
+          JS
+
+      - name: Verify production revision and books
+        run: |
+          base=https://cjcj.zxilly.com
+          for attempt in {1..24}; do
+            if curl -fsSL --max-time 10 "$base/revision.txt?sha=$GITHUB_SHA" | cmp - site/revision.txt; then
+              break
+            fi
+            if [ "$attempt" = 24 ]; then exit 1; fi
+            sleep 10
+          done
+          for path in index.html guide/first_understanding/basic.html api/std/std_module_overview.html tools/index.html; do
+            curl -fsSL --max-time 30 --retry 3 "$base/$path?sha=$GITHUB_SHA" | cmp - "site/$path"
+          done

@@ -12,7 +12,7 @@ create-missing = false
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "navy"
-site-url = "/cjcj-docs/api/"
+site-url = "/api/"
 git-repository-url = "https://github.com/cjcj-dev/cjcj-docs"
 edit-url-template = "https://github.com/cjcj-dev/cjcj-docs/edit/main/books/api/{path}"
 additional-css = ["theme/custom.css", "theme/book-switcher.css"]

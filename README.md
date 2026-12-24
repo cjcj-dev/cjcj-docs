@@ -8,7 +8,7 @@
 portal/index.html             统一中文门户首页（部署至 site/index.html）
 theme/                        跨册共享样式与顶部手册切换导航栏（custom.css / book-switcher.{css,js}）
 scripts/build-all.sh          一键构建全部三册 mdBook 与门户至 ./site/
-.github/workflows/deploy.yml  GitHub Pages 自动构建与部署工作流
+.github/workflows/deploy.yml  GitHub Actions 构建并发布到 EdgeOne Makers
 books/
   guide/                      【手册 1】仓颉 (cjcj) 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC、LLVM 23、Wasm32、交叉编译与变更日志）
   api/                        【手册 2】仓颉 (cjcj) API 参考手册（std 40 包 + stdx 31 包完整中文 API 文档，共 420 章节）
@@ -16,6 +16,12 @@ books/
 LICENSE                       CC BY 4.0 许可协议（源自上游仓颉文档）
 NOTICE.md                     上游署名与衍生说明
 ```
+
+## 发布
+
+推送到 `main` 时，GitHub Actions 会构建三册手册和门户，将 `site/` 上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `main`。
+
+仓库的 Actions 变量 `EDGEONE_PROJECT_ID` 指定生产项目，密钥 `EDGEONE_API_TOKEN` 使用该项目所属租户的 Makers 子令牌。
 
 ## 本地构建与预览
 
