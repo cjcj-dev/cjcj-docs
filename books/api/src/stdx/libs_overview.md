@@ -6,7 +6,7 @@
 
 > **说明：**
 >
-> 目前，官方提供的扩展库不随仓颉编译器、工具链一起发布，需要用户单独下载。
+> 目前，`stdx` 扩展库不随编译器主包一起内置，可通过 `cjv install cjcj -c stdx` 或从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 单独下载安装。
 
 ## 平台支持说明
 

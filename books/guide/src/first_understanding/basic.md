@@ -1,6 +1,6 @@
 # 初识仓颉语言
 
-仓颉编程语言（Cangjie）是一门面向全场景应用开发的通用编程语言，兼顾开发效率、类型与内存安全以及原生运行性能。**cjcj** 是使用仓颉语言从零自举实现的仓颉编译器、**LLVM 23.1.8** 代码生成后端与**分代并发 ZGC** 运行时工具链，向上提供与官方仓颉一致的语言语义与完整开发者工具集。
+仓颉编程语言（Cangjie）是一门面向全场景应用开发的通用编程语言，兼顾开发效率、类型与内存安全以及原生运行性能。**cjcj** 是仓颉编程语言的快速、兼容的自举实现，采用纯仓颉编写的编译器前端、**LLVM 23.1.8** 代码生成后端与**分代并发 ZGC** 运行时，并提供完整的仓颉开发者工具集。
 
 ## 仓颉语言核心特性
 
@@ -52,9 +52,9 @@
 
 ---
 
-## 与官方仓颉 SDK 的关键差异
+## 与 C++ 参考实现（原版 cjc）的差异
 
-| 维度 | `cjcj`（v0.0.6） | 官方仓颉 SDK |
+| 维度 | `cjcj`（v0.0.6） | C++ 参考实现（cjc） |
 |---|---|---|
 | **编译器实现** | 仓颉语言全自举（20 个仓颉包，Pure-Arena 内存管理） | C++ 实现 |
 | **LLVM 后端版本** | **LLVM 23.1.8**（Opaque Pointers + 独立 `llvm_passes` 插件） | LLVM 15 |
@@ -75,7 +75,7 @@
 - **[cjcj-dev/cjcj](https://github.com/cjcj-dev/cjcj)** — 仓颉自举编译器本体、独立 `llvm_passes` 与跨平台构建/发布编排
 - **[cjcj-dev/cjcj-llvm](https://github.com/cjcj-dev/cjcj-llvm)** — LLVM 23.1.8 后端与仓颉安全点/栈图补丁
 - **[cjcj-dev/cangjie-runtime](https://github.com/cjcj-dev/cangjie-runtime)** — 分代并发 ZGC 运行时、Wasm32 运行时与标准库
-- **[cjcj-dev/cangjie-stdx](https://github.com/cjcj-dev/cangjie-stdx)** — `stdx` 官方扩展库（HTTP / TLS / JSON / Crypto / Fuzz 等）
+- **[cjcj-dev/cangjie-stdx](https://github.com/cjcj-dev/cangjie-stdx)** — `stdx` 扩展库（HTTP / TLS / JSON / Crypto / Fuzz 等）
 - **[cjcj-dev/cjcj-tools](https://github.com/cjcj-dev/cjcj-tools)** — `cjpm`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`cjcompat`、`cjtrace-recover`、`LSPServer`、`hle`
 - **[cjcj-dev/cjcj-docs](https://github.com/cjcj-dev/cjcj-docs)** — 本文档站点源码
 

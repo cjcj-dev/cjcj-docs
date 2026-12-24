@@ -1,6 +1,6 @@
 [book]
-title = "仓颉 (cjcj) 工具指南"
-description = "仓颉 (cjcj) 命令行工具链（cjpm、cjdb、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等）中文使用手册"
+title = "cjcj 工具指南"
+description = "cjcj 命令行工具链（cjpm、cjdb、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等）中文使用手册"
 authors = ["cjcj-dev", "Cangjie Language Project"]
 language = "zh-CN"
 src = "src"

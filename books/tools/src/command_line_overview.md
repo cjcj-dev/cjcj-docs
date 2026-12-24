@@ -4,7 +4,7 @@
 
 ## `cjcj` 工具链说明
 
-`cjcj` SDK 随包分发纯仓颉自举 `cjc` 编译器及完整工具集。除 `cjpm`、`cjdb`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`hle`、`LSPServer`、`chir-dis`、`cjtrace-recover` 外，与官方工具链的主要差异与补充如下：
+`cjcj` SDK 随包分发纯仓颉自举 `cjc` 编译器及完整工具集，涵盖 `cjpm`、`cjdb`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`hle`、`LSPServer`、`chir-dis`、`cjtrace-recover`、`cjbind` 与 `cjcompat`。`cjcj` 工具链的核心实现特性如下：
 
 - **`cjdb` 基于 LLDB 23 并内置 Python 3.11**：升级至 LLVM / LLDB 23.1.8，随 SDK 打包独立 Python 3.11 运行时并配置可重定位 RPATH（Linux 使用 `$ORIGIN/../lib`），无需依赖宿主系统的 Python 3.11。
 - **默认使用 LLD 链接器并移除 `libboundscheck` 依赖**：`cjc` 与 `cjpm` 默认采用 LLD 链接，运行时不再依赖外部 `libboundscheck`。

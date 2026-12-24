@@ -1,6 +1,6 @@
-# cjcj 仓颉文档 (`cjcj-docs`)
+# cjcj 文档 (`cjcj-docs`)
 
-本仓库是 **[cjcj](https://github.com/cjcj-dev/cjcj)** 项目的中文文档站点源码，基于 [mdBook](https://rust-lang.github.io/mdBook/) 构建。站点对齐官方仓颉文档的**三册核心架构**，将 **`cjcj v0.0.6` 自举工具链与增强特性文档** 与上游仓颉开发指南、标准库/扩展库 API 文档及工具链手册整合为统一的中文文档门户。
+本仓库是 **[cjcj](https://github.com/cjcj-dev/cjcj)** 项目的文档站点源码，基于 [mdBook](https://rust-lang.github.io/mdBook/) 构建。`cjcj` 是仓颉编程语言的快速、兼容的自举实现，采用纯仓颉编写的编译器前端、LLVM 23 代码生成后端与分代并发 ZGC 运行时。本文档站点包含**开发指南**、**API 参考手册**与**工具指南**三册核心内容及统一门户首页。
 
 ## 三册文档架构
 
@@ -10,9 +10,9 @@ theme/                        跨册共享样式与顶部手册切换导航栏�
 scripts/build-all.sh          一键构建全部三册 mdBook 与门户至 ./site/
 .github/workflows/deploy.yml  GitHub Actions 构建并发布到 EdgeOne Makers
 books/
-  guide/                      【手册 1】仓颉 (cjcj) 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC、LLVM 23、Wasm32、交叉编译与变更日志）
-  api/                        【手册 2】仓颉 (cjcj) API 参考手册（std 40 包 + stdx 31 包完整中文 API 文档，共 420 章节）
-  tools/                      【手册 3】仓颉 (cjcj) 工具指南（cjpm、cjdb (LLDB 23)、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等 13 章节）
+  guide/                      【手册 1】cjcj 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC、LLVM 23、Wasm32、交叉编译与变更日志）
+  api/                        【手册 2】cjcj API 参考手册（std 40 包 + stdx 31 包完整中文 API 文档，共 420 章节）
+  tools/                      【手册 3】cjcj 工具指南（cjpm、cjdb (LLDB 23)、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等 13 章节）
 LICENSE                       CC BY 4.0 许可协议（源自上游仓颉文档）
 NOTICE.md                     上游署名与衍生说明
 ```
@@ -40,8 +40,8 @@ mdbook serve books/api --open
 mdbook serve books/tools --open
 ```
 
-## 上游署名与许可
+## 许可与声明
 
-- `books/guide/` 与 `books/tools/` 中源自官方 [cangjielanguage/cangjie_docs](https://github.com/cangjielanguage/cangjie_docs) 仓库的章节，以及 `books/api/` 中源自官方仓颉标准库文档（`cangjie_runtime/stdlib/doc`）与扩展库文档（`cangjie_stdx/doc`）的 API 手册，均遵循 **Creative Commons Attribution 4.0 International (CC BY 4.0)** 协议发布，版权归华为技术有限公司所有（详见 [LICENSE](LICENSE)、[COPYRIGHT](COPYRIGHT) 与 [NOTICE.md](NOTICE.md)）。
+- `books/guide/` 与 `books/tools/` 中源自上游 [cangjielanguage/cangjie_docs](https://github.com/cangjielanguage/cangjie_docs) 仓库的章节，以及 `books/api/` 中源自上游仓颉标准库文档（`cangjie_runtime/stdlib/doc`）与扩展库文档（`cangjie_stdx/doc`）的 API 手册，均遵循 **Creative Commons Attribution 4.0 International (CC BY 4.0)** 协议发布，版权归华为技术有限公司所有（详见 [LICENSE](LICENSE)、[COPYRIGHT](COPYRIGHT) 与 [NOTICE.md](NOTICE.md)）。
 - 融合进统一章节体系的 `cjcj` 简介、`cjv` 与归档安装、Local Mode、分代并发 ZGC、LLVM 23 后端优化、交叉编译、WebAssembly (Wasm32)、API 多平台说明与版本变更日志由 `cjcj-dev` 针对 `cjcj` 自举工具链编写与维护，其中 Local Mode 章节同时参考了上游 `feature/modal-type` 分支的模态类型规范。
 - `cjcj` 编译器与运行时代码本身遵循 **Apache-2.0 with Runtime Library Exception** 开源协议，详见 [cjcj-dev/cjcj](https://github.com/cjcj-dev/cjcj)。

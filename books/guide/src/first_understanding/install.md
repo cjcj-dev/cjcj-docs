@@ -12,7 +12,7 @@
 
 ## 方式一：通过 `cjv` 安装（推荐）
 
-[`cjv`](https://github.com/Zxilly/cjv)（文档见 [cjv.zxilly.com](https://cjv.zxilly.com/)）是仓颉 SDK 版本管理器（类比 Rust 的 `rustup`），可在 Linux、macOS、Windows 和鸿蒙上统一安装、切换、升级 `cjcj`（以及官方 `lts`/`sts`/`nightly`）工具链、管理 `stdx` 扩展库组件与 `wasm` / `android` / `ohos` / `ios` 交叉编译目标，并通过 `cangjie-sdk.toml` 为项目固定 SDK 版本。
+[`cjv`](https://github.com/Zxilly/cjv)（文档见 [cjv.zxilly.com](https://cjv.zxilly.com/)）是仓颉 SDK 版本管理器（类比 Rust 的 `rustup`），可在 Linux、macOS、Windows 和鸿蒙上统一安装、切换、升级 `cjcj` 工具链（同时兼容 `lts`/`sts`/`nightly` 通道）、管理 `stdx` 扩展库组件与 `wasm` / `android` / `ohos` / `ios` 交叉编译目标，并通过 `cangjie-sdk.toml` 为项目固定 SDK 版本。
 
 ### 1. 一键安装 `cjv` 并默认安装 `cjcj` 通道
 

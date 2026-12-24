@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>仓颉（cjcj）文档</title>
-    <meta name="description" content="仓颉（cjcj）编程语言文档总览：开发指南、标准库与扩展库 API 参考及工具指南">
+    <title>cjcj 文档</title>
+    <meta name="description" content="cjcj 文档总览：开发指南、标准库与扩展库 API 参考及工具指南">
     <style>
         :root {
             color-scheme: light dark;
@@ -126,20 +126,20 @@
 </head>
 <body>
     <main>
-        <h1 class="title">仓颉（cjcj）文档</h1>
+        <h1 class="title">cjcj 文档</h1>
 
         <p>
-            本页面是 <code>cjcj</code> 仓颉工具链的文档总览。本站基于官方仓颉文档整理，并结合 <code>cjcj</code> 自举编译器、LLVM 23 后端、分代并发 ZGC 运行时及多平台支持进行了补充与更新。
+            欢迎阅读 <code>cjcj</code> 文档。<code>cjcj</code> 是仓颉编程语言的快速、兼容的自举实现，采用纯仓颉编写的编译器前端、LLVM 23 代码生成后端与分代并发 ZGC 运行时。
         </p>
         <p>
-            如果你只想查阅标准库与扩展库接口，可以直接访问 <a href="api/index.html">仓颉 API 参考文档</a>。
+            如果你只想查阅标准库与扩展库接口，可以直接访问 <a href="api/index.html">cjcj API 参考文档</a>。
         </p>
 
         <h2 id="learning">学习仓颉<a class="anchor" href="#learning" aria-label="本节链接">§</a></h2>
 
-        <h3 id="guide">仓颉开发指南<a class="anchor" href="#guide" aria-label="本节链接">§</a></h3>
+        <h3 id="guide">开发指南<a class="anchor" href="#guide" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/first_understanding/basic.html">仓颉开发指南</a> 从基本概念出发，系统介绍仓颉语言的语法、类型系统、函数、结构体、枚举与模式匹配、泛型、并发、宏与跨语言互操作，同时覆盖 <code>cjcj</code> 工具链特性。
+            <a href="guide/first_understanding/basic.html">cjcj 开发指南</a> 从基本概念出发，系统介绍仓颉语言的语法、类型系统、函数、结构体、枚举与模式匹配、泛型、并发、宏与跨语言互操作，并完整涵盖 <code>cjcj</code> 编译器与运行时特性。
         </p>
 
         <h3 id="install">安装与工具链管理<a class="anchor" href="#install" aria-label="本节链接">§</a></h3>
@@ -147,16 +147,16 @@
             推荐使用仓颉版本管理器 <a href="https://github.com/Zxilly/cjv">cjv</a> 安装和管理 <code>cjcj</code> 工具链（类似 Rust 的 <code>rustup</code>）；完整步骤与手动归档安装方式见 <a href="guide/first_understanding/install.html">安装与环境配置</a>。
         </p>
 
-        <h2 id="using">使用仓颉<a class="anchor" href="#using" aria-label="本节链接">§</a></h2>
+        <h2 id="using">使用 cjcj<a class="anchor" href="#using" aria-label="本节链接">§</a></h2>
 
         <h3 id="api">标准库与扩展库（std / stdx）<a class="anchor" href="#api" aria-label="本节链接">§</a></h3>
         <p>
-            包含完整的 <a href="api/std/std_module_overview.html">std 标准库</a>（40 个包）与 <a href="api/stdx/libs_overview.html">stdx 扩展库</a>（31 个包）接口说明，涵盖集合、并发、I/O、正则、网络、编解码、加解密与单元测试等模块。直接浏览：<a href="api/index.html">API 参考手册</a>。
+            包含完整的 <a href="api/std/std_module_overview.html">std 标准库</a>（40 个包）与 <a href="api/stdx/libs_overview.html">stdx 扩展库</a>（31 个包）接口说明，涵盖集合、并发、I/O、正则、网络、编解码、加解密与单元测试等模块。直接浏览：<a href="api/index.html">cjcj API 参考手册</a>。
         </p>
 
         <h3 id="tools">工具指南<a class="anchor" href="#tools" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="tools/index.html">工具指南</a>汇总了仓颉命令行开发工具链的使用手册，包括包管理工具 <a href="tools/cmd-tools/cjpm_manual.html"><code>cjpm</code></a>、调试器 <a href="tools/cmd-tools/cjdb_manual.html"><code>cjdb</code></a>、格式化工具 <a href="tools/cmd-tools/cjfmt_manual.html"><code>cjfmt</code></a>、静态检查工具 <a href="tools/cmd-tools/cjlint_manual.html"><code>cjlint</code></a>、覆盖率工具 <a href="tools/cmd-tools/cjcov_manual.html"><code>cjcov</code></a>、性能分析工具 <a href="tools/cmd-tools/cjprof_manual.html"><code>cjprof</code></a> 与语言服务器 <a href="tools/cangjie-language-server/LSPServer_manual.html"><code>LSPServer</code></a>。
+            <a href="tools/index.html">cjcj 工具指南</a>汇总了 <code>cjcj</code> 命令行开发工具链的使用手册，包括包管理工具 <a href="tools/cmd-tools/cjpm_manual.html"><code>cjpm</code></a>、调试器 <a href="tools/cmd-tools/cjdb_manual.html"><code>cjdb</code></a>、格式化工具 <a href="tools/cmd-tools/cjfmt_manual.html"><code>cjfmt</code></a>、静态检查工具 <a href="tools/cmd-tools/cjlint_manual.html"><code>cjlint</code></a>、覆盖率工具 <a href="tools/cmd-tools/cjcov_manual.html"><code>cjcov</code></a>、性能分析工具 <a href="tools/cmd-tools/cjprof_manual.html"><code>cjprof</code></a> 与语言服务器 <a href="tools/cangjie-language-server/LSPServer_manual.html"><code>LSPServer</code></a>。
         </p>
 
         <h3 id="changelog">版本变更日志<a class="anchor" href="#changelog" aria-label="本节链接">§</a></h3>
@@ -189,7 +189,8 @@
 
     <footer>
         <a href="https://github.com/cjcj-dev/cjcj">cjcj-dev/cjcj</a> ·
-        <a href="https://github.com/cjcj-dev/cjcj-docs">cjcj-dev/cjcj-docs</a>（CC BY 4.0）
+        <a href="https://github.com/cjcj-dev/cjcj-docs">cjcj-dev/cjcj-docs</a> ·
+        <a href="https://github.com/cjcj-dev/cjcj-docs/blob/main/NOTICE.md">许可与声明</a>
     </footer>
 </body>
 </html>

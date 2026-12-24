@@ -1,6 +1,6 @@
 [book]
-title = "仓颉 (cjcj) 开发指南"
-description = "cjcj 自举仓颉编译器、分代并发 ZGC 运行时、LLVM 23 后端与全平台开发指南"
+title = "cjcj 开发指南"
+description = "cjcj 自举编译器、分代并发 ZGC 运行时、LLVM 23 后端与全平台开发指南"
 authors = ["cjcj-dev", "Cangjie Language Project"]
 language = "zh-CN"
 src = "src"

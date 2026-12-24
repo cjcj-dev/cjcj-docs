@@ -43,13 +43,13 @@ cat > "${SITE_DIR}/guide/index.html" <<'EOF'
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>仓颉 (cjcj) 开发指南</title>
+    <title>cjcj 开发指南</title>
     <link rel="canonical" href="first_understanding/basic.html">
     <meta http-equiv="refresh" content="0; url=first_understanding/basic.html">
     <script>window.location.replace("first_understanding/basic.html" + window.location.hash);</script>
 </head>
 <body>
-    <p>正在跳转至 <a href="first_understanding/basic.html">仓颉 (cjcj) 开发指南 · 初识仓颉语言</a>…</p>
+    <p>正在跳转至 <a href="first_understanding/basic.html">cjcj 开发指南 · 初识仓颉语言</a>…</p>
 </body>
 </html>
 EOF
@@ -61,7 +61,7 @@ cat > "${SITE_DIR}/api/index.html" <<'EOF'
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>仓颉 (cjcj) API 参考手册</title>
+    <title>cjcj API 参考手册</title>
     <link rel="canonical" href="std/std_module_overview.html">
     <meta http-equiv="refresh" content="0; url=std/std_module_overview.html">
     <script>window.location.replace("std/std_module_overview.html" + window.location.hash);</script>
@@ -84,7 +84,7 @@ cat > "${SITE_DIR}/dev-guide/index.html" <<'EOF'
     <script>window.location.replace("../guide/" + window.location.hash);</script>
 </head>
 <body>
-    <p>正在跳转至 <a href="../guide/">仓颉 (cjcj) 开发指南</a>…</p>
+    <p>正在跳转至 <a href="../guide/">cjcj 开发指南</a>…</p>
 </body>
 </html>
 EOF

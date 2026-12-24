@@ -1,6 +1,6 @@
 [book]
-title = "仓颉 (cjcj) API 参考手册"
-description = "仓颉 (cjcj) 标准库 (std) 与扩展库 (stdx) 中文 API 参考手册"
+title = "cjcj API 参考手册"
+description = "cjcj 标准库 (std) 与扩展库 (stdx) 中文 API 参考手册"
 authors = ["cjcj-dev", "Cangjie Language Project"]
 language = "zh-CN"
 src = "src"
