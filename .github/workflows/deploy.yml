@@ -35,13 +35,13 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mdbook" --version
 
-      - name: Build book
-        run: mdbook build
+      - name: Build all books and portal
+        run: bash scripts/build-all.sh
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./book
+          path: ./site
 
   deploy:
     environment:

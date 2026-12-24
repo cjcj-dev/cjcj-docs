@@ -1,4 +1,6 @@
 /book/
+/site/
+books/*/book/
 .DS_Store
 *.tmp
 *.bak

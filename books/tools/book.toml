@@ -1,0 +1,34 @@
+[book]
+title = "仓颉 (cjcj) 工具指南"
+description = "仓颉 (cjcj) 命令行工具链（cjpm、cjdb、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等）中文使用手册"
+authors = ["cjcj-dev", "Cangjie Language Project"]
+language = "zh-CN"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+site-url = "/cjcj-docs/tools/"
+git-repository-url = "https://github.com/cjcj-dev/cjcj-docs"
+edit-url-template = "https://github.com/cjcj-dev/cjcj-docs/edit/main/books/tools/{path}"
+additional-css = ["theme/custom.css", "theme/book-switcher.css"]
+additional-js = ["theme/book-switcher.js"]
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+enable = true
+limit-results = 30
+teaser-word-count = 30
+use-boolean-and = true
+boost-title = 2
+boost-hierarchy = 1
+boost-paragraph = 1
+expand = true
+heading-split-level = 3
