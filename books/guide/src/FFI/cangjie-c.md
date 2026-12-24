@@ -387,6 +387,23 @@ foreign func addPoint(p1: Point3D, p2: Point3D): Point3D
 
 用 `@C` 修饰的 `struct` 自动满足 `CType` 约束。
 
+#### 结构体对齐与紧凑布局
+
+为了匹配 C 侧使用 `_Alignas` / `__attribute__((aligned(N)))` 或 `__attribute__((packed))` 定义的内存布局，`@C` 注解支持以下方括号布局参数：
+
+- `@C[align: N]`：将结构体的最小对齐字节数提升至 `N`（字段间保持自然对齐填充，整体大小向上取整至 `N` 的倍数）。
+- `@C[packed]`：消除字段间的对齐填充，使结构体按 1 字节紧凑排布。
+- `@C[packed: N]`：消除字段间的对齐填充，同时将结构体的整体对齐设为 `N`（整体大小向上取整至 `N` 的倍数）。
+- `@C[align: N, packed]`、`@C[packed, align: N]`、`@C[align: N, packed: M]`：同时启用紧凑字段排布与显式结构体对齐（同时指定 `align: N` 与 `packed: M` 时，结构体对齐取两者较大值）。
+
+布局参数必须满足以下约束：
+
+- 仅允许用于 `@C struct`，不能用于 `@C func`。
+- 对齐值 `N`（或 `M`）必须是 `[1, 128]` 范围内的 2 的幂非负整数字面量（即 `1`、`2`、`4`、`8`、`16`、`32`、`64`、`128`）。
+- 不允许重复出现相同参数键（例如同时写两个 `align` 或两个 `packed`），也不允许未知参数。
+- 所有 `@C`、`packed` 与显式对齐的 `struct` 均严格保留源码中的字段声明顺序，不会触发编译器字段重排。
+- 当对齐结构体嵌套在另一个 `@C struct` 中时，其对齐要求会自动向上传播；`sizeOf<T>()`、`alignOf<T>()`（包括 `where T <: CType` 泛型上下文）以及 C ABI 按值传参、返回与回调均完整遵循该内存布局。
+
 ### 指针
 
 对于指针类型，仓颉提供 `CPointer<T>` 类型来对应 C 侧的指针类型，其泛型参数 `T` 需要满足 `CType` 约束。比如对于 malloc 函数，在 C 里面的签名为：
@@ -621,6 +638,52 @@ main() {
 ```text
 16
 8
+```
+
+对于带显式对齐或紧凑布局的 `@C struct`，`alignOf` 与 `sizeOf` 同样准确反映其布局结果：
+
+<!-- verify -->
+
+```cangjie
+@C[align: 64]
+struct CacheLineAligned {
+    var tag: UInt8 = 0u8
+    var value: UInt32 = 0u32
+}
+
+@C[packed]
+struct PackedOne {
+    var tag: UInt8 = 0u8
+    var value: UInt32 = 0u32
+}
+
+@C[packed: 8]
+struct PackedEight {
+    var tag: UInt8 = 0u8
+    var value: UInt32 = 0u32
+}
+
+@C[align: 64, packed]
+struct PackedCacheLine {
+    var tag: UInt8 = 0u8
+    var value: UInt32 = 0u32
+}
+
+main() {
+    println("${alignOf<CacheLineAligned>()}, ${sizeOf<CacheLineAligned>()}")
+    println("${alignOf<PackedOne>()}, ${sizeOf<PackedOne>()}")
+    println("${alignOf<PackedEight>()}, ${sizeOf<PackedEight>()}")
+    println("${alignOf<PackedCacheLine>()}, ${sizeOf<PackedCacheLine>()}")
+}
+```
+
+运行输出：
+
+```text
+64, 64
+1, 5
+8, 8
+64, 64
 ```
 
 ## CType

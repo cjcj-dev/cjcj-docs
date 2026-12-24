@@ -23,7 +23,7 @@
 
 ## 环境变量调优手册
 
-所有 `cj*` 运行时环境变量均可在启动仓颉可执行程序前直接导出；若程序内置了 `RuntimeConfigEntryV1` 配置表，**环境变量的优先级高于内嵌默认值**。更多通用运维日志与 GWP-Asan 环境变量也可参阅 [runtime 环境变量使用手册](../Appendix/runtime_env.md)。
+所有 `cj*` 运行时环境变量均可在启动仓颉可执行程序前直接导出；也可在编译可执行程序时通过 [`--runtime-config <name>=<value>`](../Appendix/compile_options.md#--runtime-config-namevalue) 将默认配置直接写入二进制的 `RuntimeConfigEntryV1` 配置表（启动时通过 `CJ_MRT_CjRuntimeInitWithConfigV1` 加载）。当两者同时存在时，**运行时环境变量的优先级高于编译期内嵌默认值**。更多通用运维日志与 GWP-Asan 环境变量也可参阅 [runtime 环境变量使用手册](../Appendix/runtime_env.md)。
 
 > **大小与时间单位语法**
 >

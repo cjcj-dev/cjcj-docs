@@ -45,7 +45,8 @@ cjc -Oz main.cj -o app_small
 |---|---|
 | `--lto=thin` | 启用并行 ThinLTO（推荐，兼顾链接速度与跨模块优化收益）。 |
 | `--lto=full` | 启用单模块 Full LTO（最大优化视野，链接耗时与内存占用更高）。 |
-| `--lto-staticlib-format=<fmt>` | 指定 LTO 场景下静态库的封装格式。 |
+| `--experimental-wpd` | 启用全程序去虚化（Whole-Program Devirtualization），仅可与 `--experimental` 及 `--lto=thin` 组合使用。 |
+| `--lto-staticlib-format=[bitcode\|native]` | 指定 LTO 场景下静态库的封装格式（`bitcode` 或 `native`），仅限 `--experimental` + `--lto` + `--output-type=staticlib` 且目标为 iOS 时使用。 |
 | `--lto-keep-pkg-visibility=<...>` | 显式保留指定包的对外符号可见性，防止 WPD 或死代码裁剪移除动态反射/外部调用入口。 |
 
 结合静态标准库可让标准库 bitcode 一同参与跨模块优化：

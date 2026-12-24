@@ -113,6 +113,7 @@
     - [注解](reflect_and_annotation/anno.md)
 - [跨语言互操作]()
     - [仓颉-C 互操作](FFI/cangjie-c.md)
+    - [仓颉-JavaScript（Wasm）互操作](FFI/cangjie-wasm-js.md)
 - [跨平台]()
     - [跨平台](multiplatform/common_platform.md)
     - [仓颉-Java 互操作](multiplatform/cangjie-android-Java.md)

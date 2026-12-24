@@ -2,11 +2,11 @@
 
 **Local Mode（模态类型 / 局部模式）** 是仓颉语言中用于静态约束对象生命周期的实验性特性。在默认情况下，仓颉的堆对象由垃圾回收器（参见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)）管理；而在解析、字符串拼接、临时容器构建等高频短生命周期场景中，通过 Local Mode 向编译器声明「对象不会逃逸出当前函数（或调用者）」，运行时即可将其分配在函数专属的 **local region** 中，函数返回时整块一次性释放，从而显著降低 GC 分配率与内存峰值。
 
-> **cjcj 平台支持现状（v0.0.3+）**
+> **平台与选项约束**
 >
-> 在 `cjcj` 工具链中，Local Mode 通过 `--experimental --enable-local-mode` 开启，并已在**全部非 Wasm 原生目标**（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及对应移动原生目标）上打通完整前端检查、CHIR 语义建模与运行时 local region 降级。`v0.0.4`–`v0.0.5` 进一步修复了泛型重载/特化、接收者捕获与默认参数辅助函数中的三态模式传播边界。
+> Local Mode 通过 `--experimental --enable-local-mode` 开启，适用于除 OpenHarmony（OHOS）与 Wasm32 之外的原生目标（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及 Android / iOS 原生目标）。
 >
-> 当前在 **Wasm32 目标**（`wasm32-wasi` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）及 `--incremental-compile`、`--emit-chir`、`--common-part-chir` 组合下，编译器会显式拒绝开启 Local Mode。
+> 以下目标与编译选项组合会由编译器显式拒绝：`--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir`，以及 OpenHarmony（`*-ohos`）与 Wasm32（`wasm32-wasi` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）目标。
 
 ---
 
@@ -26,13 +26,15 @@ compile-option = "--experimental --enable-local-mode"
 ```
 
 - `compile-option` 仅对当前模块生效；若依赖模块也使用 Local Mode 语法，需在其自身的 `cjpm.toml` 中开启，或在入口模块使用 `override-compile-option` 统一开启。
-- 未开启 Local Mode 时，`exclave` 与 `demode` 仍作为普通标识符保留，不会破坏既有代码；一旦开启，二者将成为关键字。
+- 若库代码需要按条件暴露或关闭面向 Local Mode 的重载接口，可通过条件编译选项 `--cfg "local_mode_api=on"` 与 `--cfg "local_mode_api=off"` 进行控制。
+- 未开启 Local Mode 时，`exclave` 与 `demode` 仍作为普通标识符保留，不会破坏既有代码；开启 `--enable-local-mode` 后，二者在紧邻声明关键字或修饰符时作为上下文修饰符关键字解析（参见[关键字](../Appendix/keyword.md)）。
+- `--enable-local-mode` 不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用，也不支持 OpenHarmony 与 Wasm32 目标。
 
 ---
 
 ## 三态模式与子类型关系
 
-在任意类型 `T` 后附加 `@ <mode>` 即构成**模态类型（Modal Type）**。与 local 相关的模式共三种：
+在任意类型 `T` 后附加 `@ <mode>` 即构成**模态类型（Modal Type）**。`@` 与模式记号之间允许空白字符（例如 `T @ local!` 与 `T @local!` 均合法），但模式记号内部不允许插入空白（`local !`、`local ?`、`~ local` 均非法）。与 local 相关的模式共三种：
 
 | 写法 | 名称 | 含义 |
 |---|---|---|

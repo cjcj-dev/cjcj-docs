@@ -38,7 +38,10 @@ func test2(n!: Int64 = @sourceLine()) { /* at line 5 */
 
 ## @FastNative
 
-为了提升与 `C` 语言互操作的性能，仓颉提供 `@FastNative` 标记用于优化对 `C` 函数的调用。值得注意的是 `@FastNative` 只能用于 `foreign` 声明的函数。
+为了提升与 `C` 语言互操作及底层热点调用的性能，仓颉提供 `@FastNative` 标记用于优化函数调用开销。`@FastNative` 可用于以下两类函数：
+
+- `foreign` 声明的外部函数；
+- 同时标注了 `@NoHeapAlloc` 的顶层托管函数。
 
 首先编译以下 C 语言程序得到动态库文件 `libcProg.so`，示例如下：
 
@@ -87,6 +90,54 @@ this is an example
 
 1. 函数的整体执行时间不宜太长。例如：不允许函数内部存在很大的循环；不允许函数内部产生阻塞行为，例如：调用 `sleep`、`wait` 等函数。
 2. 函数内部不能调用仓颉方法。
+
+## 运行时与底层约束标记
+
+对于运行时热路径、系统底层代码或对 GC 停顿与内存分配有严格要求的场景，仓颉提供了一组零参数函数约束标记：`@NoHeapAlloc`、`@NoWriteBarrier`、`@NoWriteBarrierRec`、`@NoStackGrow` 与 `@SystemStack`。
+
+这五个标记遵循以下通用规则：
+
+- 均为零参数标记（不接受任何括号参数）；
+- 仅可用于函数声明；
+- 编译器不会跨约束边界执行函数内联，以避免破坏调用方或被调方的底层不变量。
+
+### `@NoHeapAlloc`
+
+对被标注函数执行编译期静态调用闭包检查：拒绝该函数自身以及同一包内所有直接传递被调函数中出现任何托管堆分配。
+
+此外，同时标注了 `@NoHeapAlloc` 的顶层托管函数可以配合 `@FastNative` 使用，以消除托管/原生切换开销。
+
+### `@NoWriteBarrier`
+
+对被标注函数自身执行编译期检查，拒绝函数体中出现任何 GC 写屏障操作。
+
+### `@NoWriteBarrierRec`
+
+对被标注函数执行递归静态调用闭包检查，拒绝该函数自身及同一包内所有直接被调函数中出现 GC 写屏障。若检查失败，编译器会报告完整的违规调用路径；若调用图存在环路，也会一并报告环路信息。
+
+### `@NoStackGrow`
+
+向底层代码生成发出 LLVM 函数属性 `"cj-no-stack-grow"`，抑制协程栈自动扩容序言检查，适用于底层叶子函数或栈切换前后的受限上下文。
+
+### `@SystemStack`
+
+标记函数运行在操作系统原生栈（system stack）而非 `cjthread` 协程栈上，禁止编译器跨越栈边界对该函数及其闭包回调执行内联优化。
+
+使用示例：
+
+```cangjie
+@NoHeapAlloc
+@NoWriteBarrierRec
+func computeChecksum(a: Int64, b: Int64): Int64 {
+    return (a ^ b) + ((a & b) << 1)
+}
+
+@FastNative
+@NoHeapAlloc
+public func fastHash(x: UInt64): UInt64 {
+    return (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9u64
+}
+```
 
 ## @Frozen
 

@@ -90,11 +90,13 @@ main() {
 cjc --target=wasm32-js -O2 hello_js.cj -o hello_js.wasm
 ```
 
-编译完成后会同时产出 `hello_js.wasm` 与配套的 ES Module 适配脚本 `hello_js.mjs`，可直接在 Node.js 中运行或由浏览器 / 打包工具导入：
+编译完成后会同时产出 `hello_js.wasm`、配套的 ES Module 适配脚本 `hello_js.mjs` 以及 TypeScript 类型声明 `hello_js.d.mts`，可直接在 Node.js 中运行或由浏览器 / 打包工具导入：
 
 ```bash
 node hello_js.mjs
 ```
+
+若需要在仓颉与 JavaScript 之间双向导入/导出函数、类、结构体与异步接口（`@JS` / `@JSExport`），以及了解 `.mjs` 适配器 API 与静态库资源合并机制，请参见 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
 
 ---
 
@@ -104,12 +106,12 @@ node hello_js.mjs
 
 | 选项 | 说明 |
 |---|---|
-| `--target=wasm32-wasi` | 标准 WASI Preview 1 目标，默认产出独立 WASI Command 可执行模块，内置 36 个 `std.*` 包（含 `std.fs` 与 `std.unittest`）。 |
-| `--target=wasm32-js` | 面向浏览器 / JS 宿主的目标，内置 34 个 `std.*` 包并自动生成 `.mjs` 宿主适配脚本；可配合 `--wasm-js-asset` 打包额外 JS / 静态资源，随全部三个 `*-wasm` SDK 一同分发。 |
-| `--wasm-threads` | 启用 WebAssembly Threads（原子指令与共享线性内存），链接 `wasm32-wasi-threads` 运行时。 |
-| `--wasm-tail-call` | 启用 WebAssembly Tail Call 扩展指令。 |
-| `--wasm-relaxed-simd` | 启用 WebAssembly Relaxed SIMD 扩展指令。 |
-| `--wasm-js-asset <file>` | 仅适用于 `wasm32-js` 目标，声明需随输出一同携带的 JS / 静态资源文件（可重复指定）。 |
+| `--target=wasm32-wasi` | 标准 WASI Preview 1 目标（同时支持 `wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1`），默认产出独立 WASI Command 可执行模块，内置 36 个 `std.*` 包（含 `std.fs` 与 `std.unittest`）。 |
+| `--target=wasm32-js` | 面向浏览器 / JS 宿主的目标（同时支持 `wasm32-unknown-js`），激活 `@JS` / `@JSExport` 互操作注解（参见 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)），内置 34 个 `std.*` 包并自动生成 `.mjs` 宿主适配脚本与 `.d.mts` 类型声明；可配合 `--wasm-js-asset` 打包额外 JS / 静态资源，随全部三个 `*-wasm` SDK 一同分发。 |
+| `--wasm-threads` | 仅适用于 Wasm 目标，启用 WebAssembly Threads（原子指令与共享线性内存），链接 `wasm32-wasi-threads` 运行时。 |
+| `--wasm-tail-call` | 仅适用于 Wasm 目标，启用 WebAssembly Tail Call 扩展指令。 |
+| `--wasm-relaxed-simd` | 仅适用于 Wasm 目标，启用 WebAssembly Relaxed SIMD 扩展指令。 |
+| `--wasm-js-asset <file>` | 仅适用于 `wasm32-js` 目标，声明需随输出一同携带的 JS 模块或静态资源文件（可重复指定，收集至 `<stem>.providers/`）。 |
 
 ### 运行时执行模式：WASI、Reactor、Threads 与 JSPI
 

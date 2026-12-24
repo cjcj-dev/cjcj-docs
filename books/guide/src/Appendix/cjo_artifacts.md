@@ -44,6 +44,16 @@ $ cjc -p mypackage --output-type=staticlib
 $ cjc -p mypackage --output-type=staticlib --output-dir ./build
 ```
 
+### 仅生成 cjo 文件（`--output-type=cjo`）
+
+若只需提前生成包的接口元数据文件而跳过后端代码生成与链接，可使用实验性输出模式 `--output-type=cjo`（须配合 `--experimental` 与目录输出）：
+
+```shell
+$ cjc --experimental --output-type=cjo -p mypackage --output-dir ./build
+```
+
+该模式适用于 CJNATIVE 源码包，不可与 `--incremental-compile`、`--emit-chir`、`--common-part-chir`、宏编译（`--compile-macro`）、cjd 或 `.o` 输入混用，详见 [`--output-type`](compile_options.md#--output-typeexestaticlibdylibchirobjcjo-frontend)。
+
 ### 宏包的 cjo 文件
 
 对于[宏包](../Macro/defining_and_importing_macro_package.md)，编译时会生成带有宏属性的 cjo 文件：

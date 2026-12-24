@@ -11,7 +11,7 @@
 
 ## 基本选项
 
-### `--output-type=[exe|staticlib|dylib|chir|obj]` <sup>[frontend]</sup>
+### `--output-type=[exe|staticlib|dylib|chir|obj|cjo]` <sup>[frontend]</sup>
 
 指定输出文件的类型，各模式的输出产物如下：
 
@@ -20,10 +20,11 @@
 - `dylib` 模式下会生成动态库文件（Linux 平台为 `.so` 文件、Windows 平台为 `.dll` 文件，macOS 平台为 `.dylib` 文件）。
 - `chir` 模式下会生成 CHIR 编译阶段的序列化产物（ `.chir` 文件）。
 - `obj` 模式下会生成目标文件（Windows 平台为 `.obj` 文件， Linux、 macOS 为 `.o` 文件）。
+- `cjo` 模式下仅生成包的接口元数据文件（`.cjo` 文件），跳过后端代码生成与链接。该模式仅适用于 CJNATIVE 源码包且要求使用目录输出（例如配合 `--output-dir`），不可与增量编译（`--incremental-compile`）、CHIR 序列化/加载（`--emit-chir`、`--common-part-chir`）、cjd、宏编译（`--compile-macro`）或 `.o` 目标文件输入组合使用（详见 [cjo 产物说明](cjo_artifacts.md)）。
 
 > **注意：**
 >
-> `chir` 、 `obj` 模式为实验性功能，使用 `--output-type=[chir|obj]` 可能有风险，必须配合 `--experimental` 选项一同使用。`obj` 模式需要与下列 `--compile-target` 选项配合使用（具体用法见 `--compile-target` ）。
+> `chir`、`obj`、`cjo` 模式为实验性功能，使用 `--output-type=[chir|obj|cjo]` 必须配合 `--experimental` 选项一同使用。`obj` 模式需要与下列 `--compile-target` 选项配合使用（具体用法见 `--compile-target` ）。
 
 `cjc` 默认为 `exe` 模式。
 
@@ -603,6 +604,25 @@ $ cjc lib1.cj lib2.bc --lto=full --output-type=dylib --lto-keep-pkg-visibility="
 $ cjc lib1.cj lib2.bc --lto=full --output-type=dylib --lto-keep-pkg-visibility="" -o lib.so
 ```
 
+### `--experimental-wpd`
+
+开启全程序去虚化（Whole-Program Devirtualization），基于封闭类层次信息在链接期进一步消除跨包虚调用。
+
+> **注意：**
+>
+> 该选项仅可与 `--experimental` 及 `--lto=thin` 组合使用。
+
+### `--lto-staticlib-format=[bitcode|native]`
+
+指定 LTO 模式下静态库产物的封装格式：
+
+- `bitcode`：以 LLVM bitcode 格式产出，供下游继续参与 LTO 优化。
+- `native`：以原生目标代码归档格式产出。
+
+> **注意：**
+>
+> 该选项仅限同时指定 `--experimental`、`--lto`、`--output-type=staticlib` 且编译目标为 iOS 时使用。
+
 ### `--pgo-instr-gen`, `--pgo-instr-gen=<.profraw>`
 
 使能插桩编译，生成携带插桩信息的可执行程序。
@@ -672,6 +692,8 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 | aarch64-apple-darwin | aarch64-apple-ios | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | aarch64-apple-darwin | aarch64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | aarch64-apple-darwin | x86_64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-js / wasm32-unknown-js | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 
 在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
 
@@ -696,7 +718,7 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 - generic
 - tsv110
 
-`generic` 为通用 CPU 类型，指定 `generic` 时编译器会生成适用于该架构的通用指令，这样生成的二进制在操作系统和二进制本身的动态依赖一致的前提下，可以在基于该架构的各种 CPU 上运行，无关于具体的 CPU 类型。`--target-cpu` 选项的默认值为 `generic`。
+`generic` 为通用 CPU 类型，指定 `generic` 时编译器会生成适用于该架构的通用指令，这样生成的二进制在操作系统和二进制本身的动态依赖一致的前提下，可以在基于该架构的各种 CPU 上运行，无关于具体的 CPU 类型。`--target-cpu` 选项的默认值为 `generic`。如需针对当前构建机本机处理器启用全部可用扩展指令集，可传入 `--target-cpu=native`（仅适用于在与构建机兼容的同架构处理器上运行）。
 
 该选项还支持以下 CPU 类型，但以下 CPU 类型未经过测试验证，请注意使用以下 CPU 类型生成的二进制可能会存在运行时问题。
 
@@ -935,6 +957,35 @@ cjc --target=arch-os-env --sysroot /usr/sdk/arch-os-env hello.cj -o hello
 >
 > 交叉编译至 aarch64-linux-ohos 目标时，默认关闭反射信息，该选项不生效。
 
+### `--runtime-config <name>=<value>`
+
+将运行时默认配置项直接嵌入生成的可执行二进制中，程序启动时通过 `CJ_MRT_CjRuntimeInitWithConfigV1` 加载生效（若运行环境同时设置了同名环境变量，运行时环境变量仍具有更高优先级）。
+
+- 仅适用于可执行文件构建（`--output-type=exe`）；
+- 可重复指定多个配置项，但同一配置键不允许重复出现。
+
+支持以下 19 个配置键：
+
+`cjSoftMaxHeapSize`、`cjHeapSize`、`cjRegionSize`、`cjGCThreshold`、`cjStackSize`、`cjPinnedRegionSize`、`cjLargeThresholdSize`、`cjGCInterval`、`cjBackupGCInterval`、`cjExemptionThreshold`、`cjHeapUtilization`、`cjCacheRatio`、`cjGarbageThreshold`、`cjHeapGrowth`、`cjProcessorNum`、`cjMutatorLockTimeout`、`cjHeapSwap`、`cjEnableGC`、`MRT_STACK_CHECK`。
+
+使用示例：
+
+```shell
+cjc -O2 --runtime-config cjHeapSize=2GB --runtime-config cjSoftMaxHeapSize=1536MB main.cj -o app
+```
+
+### `--ffunction-sections` / `--fno-function-sections`
+
+控制是否为每个函数生成独立的链接段（section）。在 Linux ELF 与 Windows COFF 目标上默认开启，配合 `--gc-sections` 可在链接期裁剪未引用的函数代码。
+
+### `--fdata-sections` / `--fno-data-sections`
+
+控制是否为每个全局/静态数据对象生成独立的链接段。在 Linux ELF 与 Windows COFF 目标上默认开启。
+
+### `--gc-sections` / `--no-gc-sections`
+
+控制链接器是否执行未引用段垃圾回收（dead-stripping）。在 Linux ELF 与 Windows COFF 目标上默认开启，使用 `--no-gc-sections` 可显式关闭。
+
 ### `--profile-compile-time` <sup>[frontend]</sup>
 
 输出各编译阶段时间消耗数据到一份文件中，该文件以 .time.prof 为后缀， 保存在 `output` 指定的目录中，若`output` 指定的是一个文件，则 .time.prof 与该文件同级。
@@ -942,6 +993,14 @@ cjc --target=arch-os-env --sysroot /usr/sdk/arch-os-env hello.cj -o hello
 ### `--profile-compile-memory` <sup>[frontend]</sup>
 
 输出各编译阶段内存消耗数据到一份文件中，该文件以 .mem.prof 为后缀， 保存在 `output` 指定的目录中，若`output` 指定的是一个文件，则 .mem.prof 与该文件同级。
+
+### `--time-trace[=<path>]` <sup>[frontend]</sup>
+
+以 Chrome Trace Event JSON 格式导出编译各阶段的耗时剖析数据，记录耗时不低于 10 µs 的阶段跨度（spans）。省略 `<path>` 时默认写入当前目录下的 `cjc-time-trace.json`，可使用 `chrome://tracing` 或 Perfetto UI 查看。
+
+```shell
+cjc -O2 --time-trace=trace.json main.cj -o app
+```
 
 ### `--sanitize==[address|thread|hwsaddress]` <sup>[frontend]</sup>
 
@@ -979,6 +1038,26 @@ cjc --sanitize=address main.cj -o main --sanitize-set-rpath
 
 ./main
 ```
+
+## WebAssembly 目标选项
+
+以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi` / `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
+
+### `--wasm-threads`
+
+仅适用于 Wasm 目标。启用 WebAssembly Threads（原子指令与共享线性内存），并链接对应的多线程 Wasm 运行时。
+
+### `--wasm-tail-call`
+
+仅适用于 Wasm 目标。启用 WebAssembly Tail Call 扩展指令集。
+
+### `--wasm-relaxed-simd`
+
+仅适用于 Wasm 目标。启用 WebAssembly Relaxed SIMD 扩展指令集。
+
+### `--wasm-js-asset <file>`
+
+仅适用于 `wasm32-js` 目标。声明需要随最终产物一同携带的 JS 模块或静态资源文件（可重复指定，收集至 `<stem>.providers/` 目录中）。
 
 ## 单元测试选项
 
@@ -1359,6 +1438,20 @@ interface I {
     - `-O0`：激进并行编译将由编译器默认开启，且激进并行编译的并行数与 `--jobs` 一致；可以通过 `--aggressive-parallel-compile=<value>` 或 `--apc=<value>` 且 `value <= 1` 关闭激进并行编译。
     - 非 `-O0`：激进并行编译将由编译器默认关闭；如需开启，可指定 `--aggressive-parallel-compile=<value>` 或 `--apc=<value>` 且 `value > 1` ，也可以直接指定 `--apc` 选项。
 
+### `--apc-split-num <N>` <sup>[frontend]</sup>
+
+显式指定激进并行编译的代码单元切分份数 `<N>`。该选项不可与 `--apc` 或 `--aggressive-parallel-compile` 同时使用。
+
+### 编译器阶段并发控制选项
+
+用于调试或隔离编译流水线中各阶段的内部并发执行，支持以下开关：
+
+- `--cjcj-disable-parse-concurrency`：禁用语法解析阶段并发；
+- `--cjcj-disable-generic-concurrency`：禁用泛型实例化阶段并发；
+- `--cjcj-disable-mangling-concurrency`：禁用符号修饰（mangling）阶段并发；
+- `--cjcj-disable-lowering-concurrency`：禁用 CHIR 降级阶段并发；
+- `--cjcj-disable-codegen-concurrency`：禁用代码生成阶段并发。
+
 ## 优化选项
 
 ### `--fchir-constant-propagation` <sup>[frontend]</sup>
@@ -1385,6 +1478,10 @@ interface I {
 
 关闭 chir 去虚函数调用优化。
 
+### `--fno-chir-merge-blocks` <sup>[frontend]</sup>
+
+关闭 chir 基本块合并优化。
+
 ### `--fast-math` <sup>[frontend]</sup>
 
 开启此选项后，编译器会对浮点数作一些激进且有可能损失精度的假设，以便优化浮点数运算。
@@ -1395,13 +1492,15 @@ interface I {
 
 指定越高的优化级别，编译器会越多地进行代码优化以生成更高效的程序，同时也可能会需要更长的编译时间。
 
-`cjc` 默认使用 O0 级别的代码优化。当前 `cjc` 支持如下优化级别：O0、O1、O2、Os、Oz。
+`cjc` 默认使用 O0 级别的代码优化。当前 `cjc` 支持如下优化级别：O0、O1、O2、O3、Os、Oz。
 
 当优化等级等于 2 时，`cjc` 除了进行对应的优化外，还会开启以下选项：
 
 - `--fchir-constant-propagation`
 - `--fchir-function-inlining`
 - `--fchir-devirtualization`
+
+当优化等级等于 3 时，`cjc` 在 O2 级别优化基础上启用更激进的内联、循环展开与向量化策略，面向极致计算吞吐场景。
 
 当优化等级等于 s 时， `cjc`除了进行 O2 级别优化外，将针对 code size 进行优化。
 
@@ -1930,6 +2029,14 @@ It is resumed, a = 9
 >
 > 使用实验性功能生成的二进制文件可能存在潜在的运行时问题，请注意使用该选项的风险。
 
+### `--enable-local-mode` <sup>[frontend]</sup>
+
+启用局部内存管理（Local Mode）模态类型检查与局部区域分配，必须配合 `--experimental` 使用，详见 [局部内存管理（Local Mode）](../local_mode/local_mode.md)。
+
+> **注意：**
+>
+> 仅支持非 OpenHarmony、非 Wasm32 原生目标，且不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用。
+
 ## 编译插件选项
 
 ### `--plugin <value>` <sup>[frontend]</sup>
@@ -2019,3 +2126,16 @@ export TMPDIR=/home/xxxx
 ```shell
 set TMP=D:\\xxxx
 ```
+
+### 编译诊断与执行控制环境变量
+
+以下环境变量用于编译器 IR/CHIR 完整性校验、后端执行模式选择以及并行构建调度追踪：
+
+| 环境变量 | 说明 |
+|---|---|
+| `CJCJ_VERIFY_IR` | 设为非零值（如 `1`）时启用内建 LLVM IR 校验器 `cj-ir-verify`，在代码生成阶段校验托管指针、地址空间与安全点不变量，违规即 fail-closed 报错。 |
+| `CJCJ_CHIR_ARENA_VERIFY` | 设为非零值时启用 CHIR Arena 一致性与不变量校验，用于诊断中端优化变换问题。 |
+| `CJCJ_INPROCESS_BACKEND` | 控制是否在编译器同一进程内直接执行 LLVM 后端代码生成。 |
+| `CJPM_JOBSERVER` | 由 `cjpm` 或外层构建系统传递的并行作业调度（jobserver）句柄，用于在多包并发构建时协同限制总体并发度。 |
+| `CJCJ_JOBSERVER_TRACE` | 设为非零值时输出 jobserver 令牌获取与归还的追踪日志。 |
+| `CJCJ_CHIR_ARENA_CODEGEN_TRACE` | 设为非零值时输出 CHIR Arena 至 LLVM 代码生成阶段的调试追踪信息。 |

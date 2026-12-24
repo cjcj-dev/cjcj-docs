@@ -2,11 +2,15 @@
 
 本节介绍 `runtime`（运行时）所提供的通用环境变量、运维日志与 GWP-Asan 检测配置。
 
-> **关于 `cjcj` 分代并发 ZGC 调优参数**
+> **关于 `cjcj` 分代并发 ZGC 调优参数、编译期内嵌配置与 Wasm32 运行时**
 >
 > `cjcj` 默认运行分代并发 ZGC（Generational ZGC），核心堆内存、物理页归还与并发线程调优请以 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册) 为准（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjLocalRegionMaxSize`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）与 `MRT_GC_LOG=1`）。
 >
-> 下文中部分面向传统堆水线 GC 的遗留参数（如 `cjExemptionThreshold`、`cjHeapUtilization`、`cjHeapGrowth`、`cjAllocationRate`、`cjAllocationWaitTime`、`cjGCThreshold`、`cjGarbageThreshold`、`cjGCInterval`）仅作上游兼容参考。
+> 若希望将运行时默认配置直接内嵌到可执行文件中（无需部署时每次导出环境变量），可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。
+>
+> 面向 WebAssembly 目标的 GC 调优与诊断环境变量（`CJ_WASM_GOGC`、`CJ_WASM_GC_STATS`、`CJ_WASM_GC_VERIFY` 等），请参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-gc-环境变量)。
+>
+> 下文中部分面向传统堆水线 GC 的遗留参数（如 `cjExemptionThreshold`、`cjHeapUtilization`、`cjHeapGrowth`、`cjAllocationRate`、`cjAllocationWaitTime`、`cjGCThreshold`、`cjGarbageThreshold`、`cjGCInterval`）仅作兼容参考。
 
 在 Linux shell 与 macOS shell 中，可以使用以下方式设置仓颉运行时提供的环境变量：
 

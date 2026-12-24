@@ -51,11 +51,11 @@ main(): Int64 {
 
 ## 内置编译条件变量
 
-仓颉提供的内置条件变量有: `os`、 `arch`、 `env`、 `backend`、 `cjc_version`、 `debug` 和 `test`。
+仓颉提供的内置条件变量有: `os`、`arch`、`env`、`backend`、`cjc_version`、`debug`、`test`、`wasm`、`wasm32_wasi` 和 `wasm32_js`。
 
 ### os
 
-os 表示目标平台的操作系统。`os` 支持 `==` 和 `!=` 两种操作符。支持的操作系统有：`Windows`、`Linux`、`macOS`、`iOS`。
+os 表示目标平台的操作系统。`os` 支持 `==` 和 `!=` 两种操作符。支持的操作系统有：`Windows`、`Linux`、`macOS`、`iOS`、`WASI`、`JS`。
 
 使用方式如下：
 
@@ -94,7 +94,7 @@ main() {
 
 `arch` 表示目标平台的处理器架构。`arch` 条件支持 `==` 和 `!=` 两种操作符。
 
-支持的处理器架构有：`x86_64`、`aarch64`、`arm`。
+支持的处理器架构有：`x86_64`、`aarch64`、`arm`、`wasm32`。
 
 使用方式如下：
 
@@ -269,6 +269,47 @@ main() {
 
 使用 `--test` 编译执行得到的测试结果，不使用 `--test` 也可正常完成编译运行得到 `run` 的信息。
 
+### wasm、wasm32_wasi 与 wasm32_js
+
+针对 WebAssembly 目标，仓颉内置了三个布尔条件变量，仅支持逻辑非运算符（`!`），且与所有内置条件变量一样不能通过 `--cfg` 重新定义：
+
+- `wasm`：目标架构为 `wasm32`（包括 `wasm32-wasi` 与 `wasm32-js`）时为真。
+- `wasm32_wasi`：目标为 `wasm32-wasi`（含 `wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1`）时为真。
+- `wasm32_js`：目标为 `wasm32-js`（含 `wasm32-unknown-js`）时为真。
+
+使用方式如下：
+
+```cangjie
+@When[wasm32_wasi]
+func platformName(): String {
+    "wasm32-wasi"
+}
+
+@When[wasm32_js]
+func platformName(): String {
+    "wasm32-js"
+}
+
+@When[!wasm]
+func platformName(): String {
+    "native"
+}
+
+@When[wasm]
+func isWasmTarget(): Bool {
+    true
+}
+
+@When[!wasm]
+func isWasmTarget(): Bool {
+    false
+}
+
+main() {
+    println("${platformName()} (wasm=${isWasmTarget()})")
+}
+```
+
 ## 自定义编译条件变量
 
 仓颉允许开发者自定义编译条件变量和取值，自定义的条件变量必须是一个合法的标识符且不允许和内置条件变量同名，其值是一个字符串字面量。自定义条件支持 `==` 和 `!=` 两种运算符。和内置条件变量不同点在于自定义的条件需要开发者在编译时通过 `--cfg` 编译选项或者在配置文件 `cfg.toml` 中定义。
@@ -397,6 +438,8 @@ main() {
 | arm64-apple-ios[11+]<sup>[ios target]</sup>           | "aarch64" | "iOS"     |    ""       |
 | arm64-apple-ios[11+]-simulator<sup>[ios target]</sup> | "aarch64" | "iOS"     | "simulator" |
 | arm-linux-android23 | "arm"     | "Linux"     | "android" |
+| wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | "wasm32" | "WASI" | "" |
+| wasm32-js / wasm32-unknown-js | "wasm32" | "JS" | "" |
 
 <sup>[android target]</sup> x86_64-linux-android[26+] 中 android 后缀的数字用于指定 Android API Level。未指定数字时，默认 API Level 为 26；指定数字（如 x86_64-linux-android33）表示 Android API Level 为 33，指定的数字应大于等于 26。
 <sup>[ios target]</sup> arm64-apple-ios[11+] 中 iOS 后缀的数字用于指定 iOS 版本信息。未指定数字时，默认为 11；指定数字（如 arm64-apple-ios26）表示 iOS 版本为 26，指定的数字应大于等于 11。
