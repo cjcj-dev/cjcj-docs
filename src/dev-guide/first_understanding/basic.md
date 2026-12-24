@@ -25,44 +25,44 @@
 - **LLVM 23.1.8 最小侵入式后端**：自 `v0.0.4` 起全面迁移至 LLVM 23.1.8 与 Opaque Pointers，仓颉专用优化与安全点 Pass 解耦为独立的 `llvm_passes` 插件/归档架构，便于持续跟进上游 LLVM 新特性（详见 [LLVM 23 后端与编译优化](../compile_and_build/llvm23_opt.md)）。
 - **分代并发 ZGC 运行时**：在 `cangjie-runtime` 中实现年轻代与老年代并发标记、并发转移、线程握手与写/读屏障协同，结合紧凑栈图与 fail-closed 栈图守卫（`v0.0.5`），兼顾亚毫秒级 STW 停顿与高并发吞吐（详见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)）。
 - **全原生平台 Local Mode**：在所有非 Wasm 原生目标（Linux / macOS / Windows）上支持实验性模态类型（`@ local!`、`@ local?`、`@ ~local`、`Copyable`、`demode`、`exclave`），将不逃逸临时对象放入函数级 local region 以降低 GC 压力（详见 [局部内存管理（Local Mode）](../local_mode/local_mode.md)）。
-- **WebAssembly (Wasm32) 端到端支持**：内置 `wasm32-wasi`（及实验性 `wasm32-js`）工具链、`wasm-ld`、WASI sysroot、非移动精确 Mark-Sweep GC（`CJ_WASM_GOGC` 调优）与 JSPI 挂起支持（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）。
+- **WebAssembly (Wasm32) 端到端支持**：内置 `wasm32-wasi`（36 个 `std.*` + 23 个 `stdx.*` 包）与 `wasm32-js`（34 个 `std.*` + 20 个 `stdx.*` 包）双目标工具链、`wasm-ld`、WASI sysroot、非移动精确 Mark-Sweep GC（`CJ_WASM_GOGC` 调优、post-STW 终结器与 ZGC 对齐 `WeakRef`）以及 JSPI 上下文切换守卫（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）。
 - **开箱即用的轻量分发**：默认采用 LLD 链接器并移除 `libboundscheck` 外部依赖，`cjdb` 基于 LLDB 23 并随 SDK 打包独立 Python 3.11 运行时。
 
 ---
 
-## `v0.0.5` 全平台支持矩阵（5 宿主 / 15 目标）
+## `v0.0.6` 全平台支持矩阵（5 宿主 / 15 目标）
 
-当前最新正式发布版本为 **`v0.0.5`**，每次发布均提供 **5 个宿主 SDK**、**10 个交叉编译整合包**（合计 15 个平台包）以及 **5 个独立 `stdx` 扩展库**（所有归档均附带同名 `.sha256` 校验文件）：
+当前最新正式发布版本为 **`v0.0.6`**，每次发布均提供 **5 个宿主 SDK**、**10 个交叉编译整合包**（合计 15 个平台包）以及 **6 个独立 `stdx` 扩展库**（5 个原生宿主平台 + 1 个平台无关 `cjcj-stdx-0.0.6-wasm.zip`，所有归档均附带同名 `.sha256` 校验文件）：
 
 | 宿主平台 | 宿主目标 Triple | 发布归档 | 内置交叉目标 | 独立 `stdx` |
 |---|---|---|---|---|
-| **Linux x64** | `x86_64-unknown-linux-gnu` | `cjcj-0.0.5-linux-x64.tar.gz` | `windows-x64` | `cjcj-stdx-0.0.5-linux-x64.zip` |
-| ↳ Android 整合包 | — | `cjcj-0.0.5-linux-x64-android.tar.gz` | `android-aarch64` | — |
-| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.5-linux-x64-ohos.tar.gz` | `ohos-aarch64`、`ohos-x86_64`、`windows-x64` | — |
-| ↳ Wasm 整合包 | — | `cjcj-0.0.5-linux-x64-wasm.tar.gz` | `wasm32-wasi` | — |
-| **Linux aarch64** | `aarch64-unknown-linux-gnu` | `cjcj-0.0.5-linux-aarch64.tar.gz` | `windows-x64` | `cjcj-stdx-0.0.5-linux-aarch64.zip` |
-| **macOS Apple Silicon** | `aarch64-apple-darwin` | `cjcj-0.0.5-darwin-arm64.tar.gz` | — | `cjcj-stdx-0.0.5-darwin-arm64.zip` |
-| ↳ iOS 整合包 | — | `cjcj-0.0.5-darwin-arm64-ios.tar.gz` | `ios-aarch64`、`ios-simulator-aarch64`、`ios-simulator-x86_64` | — |
-| ↳ Android 整合包 | — | `cjcj-0.0.5-darwin-arm64-android.tar.gz` | `android-aarch64` | — |
-| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.5-darwin-arm64-ohos.tar.gz` | `ohos-aarch64` | — |
-| ↳ Wasm 整合包 | — | `cjcj-0.0.5-darwin-arm64-wasm.tar.gz` | `wasm32-wasi` | — |
-| **macOS Intel** | `x86_64-apple-darwin` | `cjcj-0.0.5-darwin-x64.tar.gz` | — | `cjcj-stdx-0.0.5-darwin-x64.zip` |
-| **Windows x64** | `x86_64-w64-mingw32` | `cjcj-0.0.5-windows-x64.zip` | — | `cjcj-stdx-0.0.5-windows-x64.zip` |
-| ↳ Android 整合包 | — | `cjcj-0.0.5-windows-x64-android.zip` | `android-aarch64`、`linux-x64` | — |
-| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.5-windows-x64-ohos.zip` | `ohos-aarch64`、`ohos-x86_64` | — |
-| ↳ Wasm 整合包 | — | `cjcj-0.0.5-windows-x64-wasm.zip` | `wasm32-wasi` | — |
+| **Linux x64** | `x86_64-unknown-linux-gnu` | `cjcj-0.0.6-linux-x64.tar.gz` | `windows-x64` | `cjcj-stdx-0.0.6-linux-x64.zip` |
+| ↳ Android 整合包 | — | `cjcj-0.0.6-linux-x64-android.tar.gz` | `android-aarch64` | — |
+| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.6-linux-x64-ohos.tar.gz` | `ohos-aarch64`、`ohos-x86_64`、`windows-x64` | — |
+| ↳ Wasm 整合包 | — | `cjcj-0.0.6-linux-x64-wasm.tar.gz` | `wasm32-wasi`、`wasm32-js` | `cjcj-stdx-0.0.6-wasm.zip` |
+| **Linux aarch64** | `aarch64-unknown-linux-gnu` | `cjcj-0.0.6-linux-aarch64.tar.gz` | `windows-x64` | `cjcj-stdx-0.0.6-linux-aarch64.zip` |
+| **macOS Apple Silicon** | `aarch64-apple-darwin` | `cjcj-0.0.6-darwin-arm64.tar.gz` | — | `cjcj-stdx-0.0.6-darwin-arm64.zip` |
+| ↳ iOS 整合包 | — | `cjcj-0.0.6-darwin-arm64-ios.tar.gz` | `ios-aarch64`、`ios-simulator-aarch64`、`ios-simulator-x86_64` | — |
+| ↳ Android 整合包 | — | `cjcj-0.0.6-darwin-arm64-android.tar.gz` | `android-aarch64` | — |
+| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.6-darwin-arm64-ohos.tar.gz` | `ohos-aarch64` | — |
+| ↳ Wasm 整合包 | — | `cjcj-0.0.6-darwin-arm64-wasm.tar.gz` | `wasm32-wasi`、`wasm32-js` | `cjcj-stdx-0.0.6-wasm.zip` |
+| **macOS Intel** | `x86_64-apple-darwin` | `cjcj-0.0.6-darwin-x64.tar.gz` | — | `cjcj-stdx-0.0.6-darwin-x64.zip` |
+| **Windows x64** | `x86_64-w64-mingw32` | `cjcj-0.0.6-windows-x64.zip` | — | `cjcj-stdx-0.0.6-windows-x64.zip` |
+| ↳ Android 整合包 | — | `cjcj-0.0.6-windows-x64-android.zip` | `android-aarch64`、`linux-x64` | — |
+| ↳ OpenHarmony 整合包 | — | `cjcj-0.0.6-windows-x64-ohos.zip` | `ohos-aarch64`、`ohos-x86_64` | — |
+| ↳ Wasm 整合包 | — | `cjcj-0.0.6-windows-x64-wasm.zip` | `wasm32-wasi`、`wasm32-js` | `cjcj-stdx-0.0.6-wasm.zip` |
 
 ---
 
 ## 与官方仓颉 SDK 的关键差异
 
-| 维度 | `cjcj`（v0.0.5） | 官方仓颉 SDK |
+| 维度 | `cjcj`（v0.0.6） | 官方仓颉 SDK |
 |---|---|---|
 | **编译器实现** | 仓颉语言全自举（20 个仓颉包，Pure-Arena 内存管理） | C++ 实现 |
 | **LLVM 后端版本** | **LLVM 23.1.8**（Opaque Pointers + 独立 `llvm_passes` 插件） | LLVM 15 |
 | **垃圾回收器** | **分代并发 ZGC**（年轻代/老年代并发标记与转移、亚毫秒 STW、fail-closed 栈图守卫） | 并发复制/整理 GC |
 | **Local Mode** | 全非 Wasm 原生平台（Linux / macOS / Windows）均支持降级与栈/区域分配 | 仅特定实验分支/受限平台 |
-| **WebAssembly** | 内置 `wasm32-wasi`（含 `wasm-ld`、WASI sysroot、Wasm GC 与 JSPI 运行时） | 无内置 Wasm32 后端 |
+| **WebAssembly** | 内置 `wasm32-wasi`（36 `std.*` + 23 `stdx.*`）与 `wasm32-js`（34 `std.*` + 20 `stdx.*`），含 `wasm-ld`、WASI sysroot、Wasm GC、终结器/WeakRef 与 JSPI 运行时 | 无内置 Wasm32 后端 |
 | **优化与代码生成** | CHIR + LLVM 双层 PEA、尾递归消除、ThinLTO WPD 去虚化、Caller-Locality 排序、`-Os`/`-Oz`、`--target-cpu` | 标准优化管线 |
 | **调试器 (`cjdb`)** | 基于 **LLDB 23**，随包内置独立 Python 3.11（开箱即用，不依赖系统 Python 3.11） | 基于旧版 LLDB，依赖系统 Python 3.11 |
 | **链接与外部依赖** | 默认 LLD + `--gc-sections`，全面移除 `libboundscheck` 外部运行时依赖 | 依赖外部 `libboundscheck` |
@@ -88,4 +88,4 @@
 - **快速上手**：从 [安装与环境配置](./install.md) 与 [运行第一个仓颉程序](./hello_world.md) 开始。
 - **语言核心与运行时**：依次学习基本概念、数据类型、函数、结构体、枚举、类与接口、泛型、扩展、集合与异常处理，并按需深入了解 [局部内存管理（Local Mode）](../local_mode/local_mode.md) 与 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)。
 - **构建优化与跨平台**：查阅 [LLVM 23 后端与编译优化](../compile_and_build/llvm23_opt.md)、[交叉编译](../compile_and_build/cross_compilation.md)、[WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [工具链使用指南](../../tools/command_line_overview.md)。
-- **版本演进**：历次发布更新与组件锚点见 [版本变更日志 (v0.0.1–v0.0.5)](../Appendix/changelog.md)。
+- **版本演进**：历次发布更新与组件锚点见 [版本变更日志 (v0.0.1–v0.0.6)](../Appendix/changelog.md)。

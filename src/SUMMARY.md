@@ -141,7 +141,7 @@
     - [CHIR 反序列化工具](tools/cmd-tools/chir_dis_manual.md)
     - [异常堆栈信息还原工具](tools/cmd-tools/cjtrace_recover_manual.md)
 - [附录]()
-    - [版本变更日志 (v0.0.1–v0.0.5)](dev-guide/Appendix/changelog.md)
+    - [版本变更日志 (v0.0.1–v0.0.6)](dev-guide/Appendix/changelog.md)
     - [`cjc` 编译选项](dev-guide/Appendix/compile_options.md)
     - [cjo 产物说明](dev-guide/Appendix/cjo_artifacts.md)
     - [Linux 版本工具链的支持与安装](dev-guide/Appendix/linux_toolchain_install.md)

@@ -6,7 +6,7 @@
 
 > **版本提示**
 >
-> 下文命令以当前最新正式版 **`v0.0.5`** 为例；如需安装其他版本，将版本号替换为对应 Tag 即可。若需同时交叉编译 Android / OpenHarmony / iOS / WebAssembly，可直接下载对应的交叉编译整合包（参见 [交叉编译](../compile_and_build/cross_compilation.md)）。
+> 下文命令以当前最新正式版 **`v0.0.6`** 为例；如需安装其他版本，将版本号替换为对应 Tag 即可。若需同时交叉编译 Android / OpenHarmony / iOS / WebAssembly，可直接下载对应的交叉编译整合包（参见 [交叉编译](../compile_and_build/cross_compilation.md)）。
 
 ---
 
@@ -24,15 +24,15 @@
 
 ```bash
 # 1. 下载 SDK 归档与 SHA-256 校验文件
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-0.0.5-linux-x64.tar.gz
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-0.0.5-linux-x64.tar.gz.sha256
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-0.0.6-linux-x64.tar.gz
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-0.0.6-linux-x64.tar.gz.sha256
 
 # 2. 校验完整性
-sha256sum -c cjcj-0.0.5-linux-x64.tar.gz.sha256
+sha256sum -c cjcj-0.0.6-linux-x64.tar.gz.sha256
 
 # 3. 解压至目标目录（例如 $HOME/.local/cjcj）
 mkdir -p "$HOME/.local/cjcj"
-tar -xzf cjcj-0.0.5-linux-x64.tar.gz -C "$HOME/.local/cjcj"
+tar -xzf cjcj-0.0.6-linux-x64.tar.gz -C "$HOME/.local/cjcj"
 
 # 4. 激活环境变量（支持 bash / zsh / sh）
 source "$HOME/.local/cjcj/cangjie/envsetup.sh"
@@ -48,13 +48,13 @@ source "$HOME/.local/cjcj/cangjie/envsetup.sh"
 
 ```bash
 # 1. 下载与校验
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-0.0.5-darwin-arm64.tar.gz
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-0.0.5-darwin-arm64.tar.gz.sha256
-shasum -a 256 -c cjcj-0.0.5-darwin-arm64.tar.gz.sha256
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-0.0.6-darwin-arm64.tar.gz
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-0.0.6-darwin-arm64.tar.gz.sha256
+shasum -a 256 -c cjcj-0.0.6-darwin-arm64.tar.gz.sha256
 
 # 2. 解压
 mkdir -p "$HOME/.local/cjcj"
-tar -xzf cjcj-0.0.5-darwin-arm64.tar.gz -C "$HOME/.local/cjcj"
+tar -xzf cjcj-0.0.6-darwin-arm64.tar.gz -C "$HOME/.local/cjcj"
 
 # 3. 若浏览器下载触发 Gatekeeper 隔离属性，可清除 quarantine 标记
 xattr -dr com.apple.quarantine "$HOME/.local/cjcj/cangjie"
@@ -73,16 +73,16 @@ xcode-select --install
 
 ## Windows（x64）
 
-1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.5-windows-x64.zip` 与 `cjcj-0.0.5-windows-x64.zip.sha256`。
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.6-windows-x64.zip` 与 `cjcj-0.0.6-windows-x64.zip.sha256`。
 2. 在 PowerShell 中校验哈希并解压：
 
 ```powershell
 # 校验 SHA-256（与 .sha256 文件内容比对）
-Get-FileHash .\cjcj-0.0.5-windows-x64.zip -Algorithm SHA256
-Get-Content .\cjcj-0.0.5-windows-x64.zip.sha256
+Get-FileHash .\cjcj-0.0.6-windows-x64.zip -Algorithm SHA256
+Get-Content .\cjcj-0.0.6-windows-x64.zip.sha256
 
 # 解压到例如 C:\cjcj
-Expand-Archive -Path .\cjcj-0.0.5-windows-x64.zip -DestinationPath C:\cjcj
+Expand-Archive -Path .\cjcj-0.0.6-windows-x64.zip -DestinationPath C:\cjcj
 ```
 
 3. 根据所用命令行环境激活工具链：
@@ -135,16 +135,16 @@ source /c/cjcj/cangjie/envsetup.sh
 
 ## 配置独立 `stdx` 扩展库
 
-`stdx` 提供 HTTP、TLS、JSON、加密算法、编码、模糊测试等扩展能力，随每个版本作为独立压缩包发布（`cjcj-stdx-0.0.5-<platform>.zip`）。
+`stdx` 提供 HTTP、TLS、JSON、加密算法、编码、模糊测试等扩展能力，随每个版本作为独立压缩包发布（原生宿主平台为 `cjcj-stdx-0.0.6-<platform>.zip`，WebAssembly 目标另提供平台无关的 `cjcj-stdx-0.0.6-wasm.zip`）。
 
 ### 1. 下载并解压 `stdx`
 
 ```bash
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-stdx-0.0.5-linux-x64.zip
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.5/cjcj-stdx-0.0.5-linux-x64.zip.sha256
-sha256sum -c cjcj-stdx-0.0.5-linux-x64.zip.sha256
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-stdx-0.0.6-linux-x64.zip
+curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.6/cjcj-stdx-0.0.6-linux-x64.zip.sha256
+sha256sum -c cjcj-stdx-0.0.6-linux-x64.zip.sha256
 
-unzip cjcj-stdx-0.0.5-linux-x64.zip -d "$HOME/.local/cjcj-stdx"
+unzip cjcj-stdx-0.0.6-linux-x64.zip -d "$HOME/.local/cjcj-stdx"
 ```
 
 解压后目录结构一般为 `<stdx_root>/<platform>_cjnative/{dynamic,static}/stdx`。
@@ -167,6 +167,8 @@ path-option = ["/path/to/cjcj-stdx/linux_x86_64_cjnative/dynamic/stdx"]
 | macOS Apple Silicon | `aarch64-apple-darwin` | `darwin_aarch64_cjnative` |
 | macOS Intel | `x86_64-apple-darwin` | `darwin_x86_64_cjnative` |
 | Windows x64 | `x86_64-w64-mingw32` | `windows_x86_64_cjnative` |
+| WebAssembly (WASI) | `wasm32-wasi` | `wasm32_wasi_cjnative`（`static/stdx`，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
+| WebAssembly (JS) | `wasm32-js` | `wasm32_js_cjnative`（`static/stdx`，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
 
 也可通过环境变量 `CANGJIE_STDX_PATH` 配合构建脚本或 `cjc --import-path` / `-L` 手动指定。
 

@@ -10,8 +10,8 @@
 
 1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cjcj-0.0.5-linux-x64.tar.gz`：适用于 x86_64 架构 Linux 系统。
-    - `cjcj-0.0.5-linux-aarch64.tar.gz`：适用于 aarch64 架构 Linux 系统。
+    - `cjcj-0.0.6-linux-x64.tar.gz`：适用于 x86_64 架构 Linux 系统。
+    - `cjcj-0.0.6-linux-aarch64.tar.gz`：适用于 aarch64 架构 Linux 系统。
 
 2. 将下载的安装包解压到合适的目录。解压后的 `cangjie/runtime` 目录存放了仓颉 `runtime` 的全部动态库。
 
@@ -25,8 +25,8 @@
 
 1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cjcj-0.0.5-darwin-arm64.tar.gz`：适用于 Apple Silicon (aarch64) macOS 系统。
-    - `cjcj-0.0.5-darwin-x64.tar.gz`：适用于 Intel (x86_64) macOS 系统。
+    - `cjcj-0.0.6-darwin-arm64.tar.gz`：适用于 Apple Silicon (aarch64) macOS 系统。
+    - `cjcj-0.0.6-darwin-x64.tar.gz`：适用于 Intel (x86_64) macOS 系统。
 
 2. 解压至合适的目录，定位其中的 `cangjie/runtime` 目录。
 
@@ -38,7 +38,7 @@
 
 ## Windows
 
-1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.5-windows-x64.zip`。
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.6-windows-x64.zip`。
 
 2. 解压至合适的目录，定位其中的 `cangjie\runtime` 目录。
 

@@ -4,22 +4,22 @@
 
 ---
 
-## 交叉编译整合包总览（`v0.0.5`）
+## 交叉编译整合包总览（`v0.0.6`）
 
 | 宿主平台 | 推荐下载归档 | 支持交叉目标 | 对应目标 Triple |
 |---|---|---|---|
-| **Linux x64** | `cjcj-0.0.5-linux-x64.tar.gz` | Windows x64（内置） | `x86_64-w64-mingw32` |
-| **Linux x64** | `cjcj-0.0.5-linux-x64-android.tar.gz` | Android ARM64 | `aarch64-linux-android` |
-| **Linux x64** | `cjcj-0.0.5-linux-x64-ohos.tar.gz` | OHOS ARM64 / x64、Windows x64 | `aarch64-linux-ohos`、`x86_64-linux-ohos`、`x86_64-w64-mingw32` |
-| **Linux x64** | `cjcj-0.0.5-linux-x64-wasm.tar.gz` | WebAssembly (WASI) | `wasm32-wasi` |
-| **Linux aarch64** | `cjcj-0.0.5-linux-aarch64.tar.gz` | Windows x64（内置） | `x86_64-w64-mingw32` |
-| **macOS Apple Silicon** | `cjcj-0.0.5-darwin-arm64-ios.tar.gz` | iOS 真机与模拟器 | `aarch64-apple-ios`、`aarch64-apple-ios-simulator`、`x86_64-apple-ios-simulator` |
-| **macOS Apple Silicon** | `cjcj-0.0.5-darwin-arm64-android.tar.gz` | Android ARM64 | `aarch64-linux-android` |
-| **macOS Apple Silicon** | `cjcj-0.0.5-darwin-arm64-ohos.tar.gz` | OHOS ARM64 | `aarch64-linux-ohos` |
-| **macOS Apple Silicon** | `cjcj-0.0.5-darwin-arm64-wasm.tar.gz` | WebAssembly (WASI) | `wasm32-wasi` |
-| **Windows x64** | `cjcj-0.0.5-windows-x64-android.zip` | Android ARM64、Linux x64 | `aarch64-linux-android`、`x86_64-unknown-linux-gnu` |
-| **Windows x64** | `cjcj-0.0.5-windows-x64-ohos.zip` | OHOS ARM64 / x64 | `aarch64-linux-ohos`、`x86_64-linux-ohos` |
-| **Windows x64** | `cjcj-0.0.5-windows-x64-wasm.zip` | WebAssembly (WASI) | `wasm32-wasi` |
+| **Linux x64** | `cjcj-0.0.6-linux-x64.tar.gz` | Windows x64（内置） | `x86_64-w64-mingw32` |
+| **Linux x64** | `cjcj-0.0.6-linux-x64-android.tar.gz` | Android ARM64 | `aarch64-linux-android` |
+| **Linux x64** | `cjcj-0.0.6-linux-x64-ohos.tar.gz` | OHOS ARM64 / x64、Windows x64 | `aarch64-linux-ohos`、`x86_64-linux-ohos`、`x86_64-w64-mingw32` |
+| **Linux x64** | `cjcj-0.0.6-linux-x64-wasm.tar.gz` | WebAssembly (WASI / JS) | `wasm32-wasi`、`wasm32-js` |
+| **Linux aarch64** | `cjcj-0.0.6-linux-aarch64.tar.gz` | Windows x64（内置） | `x86_64-w64-mingw32` |
+| **macOS Apple Silicon** | `cjcj-0.0.6-darwin-arm64-ios.tar.gz` | iOS 真机与模拟器 | `aarch64-apple-ios`、`aarch64-apple-ios-simulator`、`x86_64-apple-ios-simulator` |
+| **macOS Apple Silicon** | `cjcj-0.0.6-darwin-arm64-android.tar.gz` | Android ARM64 | `aarch64-linux-android` |
+| **macOS Apple Silicon** | `cjcj-0.0.6-darwin-arm64-ohos.tar.gz` | OHOS ARM64 | `aarch64-linux-ohos` |
+| **macOS Apple Silicon** | `cjcj-0.0.6-darwin-arm64-wasm.tar.gz` | WebAssembly (WASI / JS) | `wasm32-wasi`、`wasm32-js` |
+| **Windows x64** | `cjcj-0.0.6-windows-x64-android.zip` | Android ARM64、Linux x64 | `aarch64-linux-android`、`x86_64-unknown-linux-gnu` |
+| **Windows x64** | `cjcj-0.0.6-windows-x64-ohos.zip` | OHOS ARM64 / x64 | `aarch64-linux-ohos`、`x86_64-linux-ohos` |
+| **Windows x64** | `cjcj-0.0.6-windows-x64-wasm.zip` | WebAssembly (WASI / JS) | `wasm32-wasi`、`wasm32-js` |
 
 > **说明**：每个交叉编译整合包本身都是完整的宿主 SDK，解压并 `source envsetup.sh`（或 `. .\envsetup.ps1`）后即可同时进行本机编译与交叉编译，无需再单独下载基础宿主 SDK。
 
@@ -42,8 +42,8 @@
 | `aarch64-apple-ios<number>` | `arm64-apple-ios<number>` | aarch64 架构 iOS 真机平台 | `<number>` 为 iOS 版本号（如 `17.5` / `18`）；不同数字互不等价。 |
 | `aarch64-apple-ios<number>-simulator` | `arm64-apple-ios<number>-simulator` | aarch64 架构 iOS 模拟器平台 | 同上 |
 | `x86_64-apple-ios<number>-simulator` | — | x86_64 架构 iOS 模拟器平台 | 同上 |
-| `wasm32-wasi` | — | WebAssembly WASI Preview 1 目标 | 详见 [WebAssembly (Wasm32) 开发指南](./wasm32.md) |
-| `wasm32-js` | — | 实验性浏览器/JS 宿主 WebAssembly 目标 | 配合 `--wasm-js-asset` 使用 |
+| `wasm32-wasi` | — | WebAssembly WASI Preview 1 目标（36 个 `std.*` 包） | 详见 [WebAssembly (Wasm32) 开发指南](./wasm32.md) |
+| `wasm32-js` | — | 浏览器 / JS 宿主 WebAssembly 目标（34 个 `std.*` 包） | 随三个 `*-wasm` SDK 内置，可配合 `--wasm-js-asset` 使用 |
 
 ---
 
@@ -51,7 +51,7 @@
 
 ### 1. Linux → Windows x64
 
-Linux x64 与 Linux aarch64 的**基础 SDK** 已直接包含 Windows x64 交叉编译运行时与标准库。配合 `llvm-mingw` sysroot（`v0.0.5` 发布链使用 `llvm-mingw` MSVCRT 工具链）即可生成原生 Windows `.exe`：
+Linux x64 与 Linux aarch64 的**基础 SDK** 已直接包含 Windows x64 交叉编译运行时与标准库。配合 `llvm-mingw` sysroot（`v0.0.6` 发布链使用 `llvm-mingw` MSVCRT 工具链）即可生成原生 Windows `.exe`：
 
 ```bash
 cjc --target=x86_64-w64-mingw32 \
@@ -66,8 +66,8 @@ cjc --target=x86_64-w64-mingw32 \
 
 #### 环境准备与编译
 
-1. 下载并激活对应宿主平台的 `-android` 整合包（例如 `cjcj-0.0.5-linux-x64-android.tar.gz`）。
-2. 准备 **Android NDK**（`v0.0.5` 推荐与验证版本为 NDK `27.3.13750724` / r27c），定位其预编译工具链目录：
+1. 下载并激活对应宿主平台的 `-android` 整合包（例如 `cjcj-0.0.6-linux-x64-android.tar.gz`）。
+2. 准备 **Android NDK**（`v0.0.6` 推荐与验证版本为 NDK `27.3.13750724` / r27c），定位其预编译工具链目录：
 
 ```bash
 export NDK_TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
@@ -99,7 +99,7 @@ adb shell "LD_LIBRARY_PATH=/data/local/tmp /data/local/tmp/app_android"
 ### 3. OpenHarmony（OHOS ARM64 / x86_64）
 
 1. 下载并激活对应宿主平台的 `-ohos` 整合包。
-2. 准备 **OpenHarmony Native SDK**（`v0.0.5` 验证基线为 `5.0.1-Release`），设定 `OHOS_NATIVE` 指向其 `native` 目录：
+2. 准备 **OpenHarmony Native SDK**（`v0.0.6` 验证基线为 `5.0.1-Release`），设定 `OHOS_NATIVE` 指向其 `native` 目录：
 
 ```bash
 # 编译 OHOS ARM64
@@ -119,7 +119,7 @@ cjc --target=x86_64-linux-ohos \
 
 #### 编译静态库
 
-1. 下载并激活 `cjcj-0.0.5-darwin-arm64-ios.tar.gz`，确保本机已安装 Xcode 及 iOS SDK 组件。
+1. 下载并激活 `cjcj-0.0.6-darwin-arm64-ios.tar.gz`，确保本机已安装 Xcode 及 iOS SDK 组件。
 2. 使用 `xcrun --show-sdk-path` 获取 iOS / Simulator SDK 路径并产出静态库（当前 iOS 目标推荐产出静态库供 Xcode 工程链接）：
 
 ```bash
@@ -160,16 +160,21 @@ cjc --target=x86_64-apple-ios-simulator \
 
 关于 iOS 框架封装与 Objective-C 互操作，可进一步阅读 [仓颉-ObjC 互操作](../multiplatform/cangjie-ios-objc.md)。
 
-### 5. WebAssembly (`wasm32-wasi`)
+### 5. WebAssembly（`wasm32-wasi` / `wasm32-js`）
 
-`-wasm` 整合包已完整内置 `wasm-ld` 与 `wasi-sysroot` 21.0，无需安装任何第三方 sysroot，一条命令即可完成交叉编译：
+三个 `*-wasm` 整合包（`linux-x64-wasm`、`darwin-arm64-wasm`、`win32-x64-wasm`）均已完整内置 `wasm-ld`、`wasi-sysroot` 21.0、`wasm32-wasi`（36 个 `std.*` 包）与 `wasm32-js`（34 个 `std.*` 包），无需安装任何第三方 sysroot 即可交叉编译；配合独立扩展包 `cjcj-stdx-0.0.6-wasm.zip` 还可直接使用 23 个（WASI）/ 20 个（JS）`stdx.*` 包：
 
 ```bash
+# 编译并运行 wasm32-wasi
 cjc --target=wasm32-wasi -O2 main.cj -o main.wasm
 node "$CANGJIE_HOME/tools/wasm/run_wasi.mjs" main.wasm
+
+# 编译并运行 wasm32-js（自动生成 main_js.mjs）
+cjc --target=wasm32-js -O2 main.cj -o main_js.wasm
+node main_js.mjs
 ```
 
-更多编译选项、JSPI 与 `CJ_WASM_GOGC` 调优见 [WebAssembly (Wasm32) 开发指南](./wasm32.md)。
+更多编译选项、独立 `cjcj-stdx-<version>-wasm.zip` 链接方式、JSPI 与 `CJ_WASM_GOGC` 调优见 [WebAssembly (Wasm32) 开发指南](./wasm32.md)。
 
 ---
 
