@@ -693,6 +693,7 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 | aarch64-apple-darwin | aarch64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | aarch64-apple-darwin | x86_64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip2 / wasm32-unknown-wasip2 | WASI 0.2 工具链叠加层（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-js / wasm32-unknown-js | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 
 在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
@@ -1041,19 +1042,47 @@ cjc --sanitize=address main.cj -o main --sanitize-set-rpath
 
 ## WebAssembly 目标选项
 
-以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi` / `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
+以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi`、`wasm32-wasip2` 或 `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
 
 ### `--wasm-threads`
 
-仅适用于 Wasm 目标。启用 WebAssembly Threads（原子指令与共享线性内存），并链接对应的多线程 Wasm 运行时。
+适用于 `wasm32-wasi` 与 `wasm32-js` 目标（WASI 0.2 组件目标 `wasm32-wasip2` 不支持该选项）。启用 WebAssembly Threads（原子指令 `+atomics` 与共享线性内存），并链接对应的多线程 Wasm 运行时。
 
 ### `--wasm-tail-call`
 
-仅适用于 Wasm 目标。启用 WebAssembly Tail Call 扩展指令集。
+仅适用于 Wasm 目标。启用 WebAssembly Tail Call（`+tail-call`）扩展指令集。
 
 ### `--wasm-relaxed-simd`
 
-仅适用于 Wasm 目标。启用 WebAssembly Relaxed SIMD 扩展指令集。
+仅适用于 Wasm 目标。启用 WebAssembly Relaxed SIMD（`+relaxed-simd`）扩展指令集。
+
+### `--wasm-wide-arithmetic`
+
+仅适用于 Wasm 目标。启用 WebAssembly Wide Arithmetic（`+wide-arithmetic`）宽整数算术扩展指令集。
+
+### `--wasm-fp16`
+
+仅适用于 Wasm 目标。启用 WebAssembly Half-Precision SIMD（`+fp16`）半精度浮点向量扩展指令集。
+
+### `--wasm-jspi`
+
+仅适用于 Wasm 目标。在 `wasm32-js` 目标生成的 `.mjs` 宿主适配器中显式要求并启用原生 WebAssembly JSPI（`WebAssembly.Suspending` 与 `WebAssembly.promising`），使模块初始化、`main()` 入口以及浏览器主线程上配合 `--wasm-threads` 的 Worker `join` 均以非阻塞异步挂起模式运行。
+
+### `--wasm-stack-switching`
+
+实验性 Wasm 目标选项（必须配合 `--experimental` 一同使用）。显式选择启用多栈并发 JSPI 运行时与宿主适配器支持（隐含启用 JSPI，并同时激活内置条件编译变量 `@When[wasm_stack_switching]`），在运行时为并发重叠挂起的异步调用隔离独立的 1 MiB 线性纤程栈。
+
+### `--wasm-wit <path>`
+
+仅在编译 `--target=wasm32-wasip2` 且输出类型为可执行文件（`exe`）或动态组件（`dylib`）时生效。通过 `wasm-tools component embed` 将指定的 `.wit` 文件或 WIT 包目录嵌入生成的 WASI 0.2 组件（注意：最终 `-o` 输出文件路径不得位于该 WIT 目录内部）。
+
+### `--wasm-world <name>`
+
+仅在编译 `--target=wasm32-wasip2`（`exe` 或 `dylib`）时生效，且必须与 `--wasm-wit` 同时指定。用于从 `--wasm-wit` 传入的 WIT 定义中选择要嵌入的 `world` 名称。
+
+### `--wasm-adapter <file>`
+
+仅在编译 `--target=wasm32-wasip2`（`exe` 或 `dylib`）时生效。覆盖组件编码阶段（`wasm-tools component new --adapt`）默认使用的 WASI Preview 1 适配器模块路径（未指定时默认使用 sysroot 中的 `wasi_snapshot_preview1.command.wasm` 或 `wasi_snapshot_preview1.reactor.wasm`）。
 
 ### `--wasm-js-asset <file>`
 

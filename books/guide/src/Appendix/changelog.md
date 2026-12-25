@@ -1,10 +1,35 @@
-# 版本变更日志 (`v0.0.1`–`v0.0.6`)
+# 版本变更日志 (`v0.0.1`–`v0.0.7`)
 
 本页汇总 `cjcj` 历次公开发布的核心里程碑、关键改进与后续演进方向。完整构建产物与校验和可在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases) 获取。
 
 ---
 
-## `v0.0.6`（2026-12-24 · 当前最新正式版）
+## `v0.0.7`（2026-12-25 · 当前最新正式版）
+
+在 `v0.0.6` 基础上正式引入 **WASI 0.2（`wasm32-wasip2`）与 WebAssembly Component Model 网络组件栈**，全面补齐 **`wasm32-js` 全局/属性宿主互操作、浏览器流式加载、多栈并发 JSPI 与无文件系统 `std.unittest`**，同步落地 **CHIR / Sema / LLVM 23 / ZGC / `cjthread` 全链路性能优化**，并完成 **编译器/运行时/标准库 25+ 项上游修复与 `cjcj-tools` 7 周集中回移**。
+
+- **WASI 0.2 / Component Model（`wasm32-wasip2`）与网络栈**：
+  - **组件编译与 WIT 集成**：新增 `--target=wasm32-wasip2`（及 `wasm32-unknown-wasip2`）与 `@When[wasm32_wasip2]` 条件编译变量，支持 `--wasm-wit`、`--wasm-world` 与 `--wasm-adapter`；采用标准 Wasm `try_table` 原生异常处理，驱动自动串联 `wasm-ld`、WIT 嵌入、Preview 1 Command/Reactor 适配封装、`wasm-tools validate`（含 Command 组件 `wasi:cli/run` 导出校验）与原子发布，并拒绝将组件输出写入 WIT 输入目录内部。
+  - **37 个 `std.*` 包与 25 个 `stdx.*` 包**：`wasm32-wasip2` 标准库新增基于 `wasi:sockets` 的 **`std.net`**（支持 TCP/UDP 套接字、IPv6 scope ID 保留与有界 TCP 写入）；`stdx` 扩展库新增 **`stdx.net`** 与基于 `wasi:http/outgoing-handler` 的 **`stdx.net.http`** 客户端（支持宿主托管 HTTP/HTTPS、流式回压、提前响应处理与读写超时控制）。
+- **`wasm32-js` 完整宿主互操作、多栈并发 JSPI 与 35 个 `std.*` 包**：
+  - **`@JS[global / property / getter / setter]` 全量落地**：完成从宿主全局对象 `globalThis` 及点分路径（如 `@JS[global: "Math"]`）直接导入函数、类、接口与变量，以及将外部函数、变量和 `@JS foreign` 类/接口成员映射为宿主对象属性读写，严格拦截 JS 保留字、`eval` 与原型链属性名。
+  - **浏览器 `compileStreaming`、打包器安全适配器与新增 Wasm 选项**：新增 `--wasm-jspi`、`--wasm-wide-arithmetic`、`--wasm-fp16` 与实验性 `--wasm-stack-switching`（配 `@When[wasm_stack_switching]`）；`.mjs` 适配器支持 `WebAssembly.compileStreaming`（克隆响应单次请求回退）、Vite / Webpack 友好的静态相对 provider 导入与 `new URL(..., import.meta.url)` 资源解析，并修复带标签 Worker 线程异步 `join` 完成同步。
+  - **每纤程多栈并发 JSPI 运行时隔离**：`cangjie-runtime` 新增每纤程独立 1 MiB 线性栈（栈底 4 KiB 哨兵保护区、`cjw_jspi_entry` / `cjw_jspi_fiber_call` / `cjw_reactor_fiber_call` 归属校验、挂起上下文根注册表 `cjw_trace_contexts` 与每 Worker `CJ_MCC_ExclusiveScope` 深度计数及终结器暂停保护），安全支撑重叠异步 JSPI 挂起与宿主重入。
+  - **无文件系统 `std.unittest`**：`wasm32-js` 标准库扩展至 **35 个 `std.*` 包**，支持纯内存进程内执行 `--test` 单元测试套件与基准测试。
+- **编译器中端（CHIR / CodeGen）与前端编译期性能优化**：
+  - **CHIR 与指令降级**：支持普通类与具体泛型类（如 `Box<Int64>`）的 CHIR SROA 标量化替换（消除无 `~init()` 可见类层次上的冗余 `REGISTER_FINALIZER`）；`-O1+` 将非逃逸直接调用闭包的捕获变量提升为函数参数以省去环境类堆分配；为不可变 `class` `let` 标量字段生成 `!cj.final` 元数据并在 `-O2+` 执行跨调用 CSE 与故障安全循环外提（`CJFinalFieldCSEPass`）；新增 `CJEndianLoadOpt` 内联 `std.binary` 大小端读取快路径并合并连续小端字节加载树（配合 `std.binary` 按位宽特化的 `@Frozen` 跨包内联）、`64×64→128` 单乘法宽乘降级与混合位宽 `Bool` 槽位提升。
+  - **并行 Sema、CJO 延迟加载与自适应模块切分**：通过 `BodyField` 隔离局部模态写操作，解除 Local Mode 函数体串行回退并启用两级无锁只读快照 `CandidateSignatureCache`；`.cjo` 新增 `FuncBody.always` 按需门控函数体延迟加载，并以写时复制（COW）共享 Sema 导入映射表消除双重深拷贝；重构 `-O2`（最高 24 分片）与非增量 `-O0`/`-O1`（最高 16 分片）单调工作量自适应 LLVM 模块切分及 LPT 调度，外部 `opt` 同步透传 `--target-cpu`。
+- **分代并发 ZGC 运行时与 LLVM 23 / LLD 优化**：
+  - **ZGC 与 `cjthread`**：`StackMap` 改为单次二分查找 `FindRow` 且栈水位线原地遍历位图（消除堆 `vector` 拷贝）；统一线程握手等待循环 `WaitForCompletion`（`HandshakeSpinYield` 自适应自旋退避并即时移除已完成目标）；新建泛型 `TypeInfo` 改用每实例 `IsSuperReady` 发布标志而不再冲刷全局查找缓存，并修复并发初始化下 `TypeInfo::mTableDesc` 的 TOCTOU 竞态与 acquire/release 内存序（`GetInitializedMTableDesc`）；新 TLAB 改为按 **8 KiB 步进式渐进清零**（分离 `end` 与 `hardEnd`）；`cjthread` 跨 carrier 复用时保留 **256 KiB** 以内的已扩容协程栈，消除高频 `mprotect` / `madvise` 系统调用与 `mmap` 锁争用。
+  - **LLVM 23 与 LLD**：ELF V3 `cjmeta_funcmap3` 改用关联宿主函数符号的 **`SHF_LINK_ORDER`**（并在 LLD `--icf` 与 `-r` 部分链接中保留映射关系），使 `--gc-sections` 可连同栈图与方法元数据一并回收未引用托管函数；`PassBuilder.h` 零侵入暴露 `ThinLTOImportSummary` / `LTOExportSummary` 供 LTO 插件读取；GC 访问内建标记 `willreturn`（保留安全点根槽、`volatile cj.memset` 与循环内弱引用读取语义），冷函数改用紧凑 GC 屏障调用，并缩短 AArch64（`ldp`）/ X86（内存操作数比较）TLAB 快路径。
+- **25+ 项上游修复同步与 `cjcj-tools` 7 周回移**：
+  - **编译器、运行时与标准库**：同步括号包裹 `(this)`/`(super)` 接收者解包与非虚调用保持、父类接口扩展继承、`mut` 方法/属性重写与密封类型别名检查、纯抽象槽位 `null` 外部类型函数、`ArenaConstEval` 元组工作表求值修复、GCTib 位图尺寸与类型实参计数防截断、OOM 后线程快照中止、含 `NaN` 浮点数组排序防死循环、反射接收者 GC 根保护、子进程文件描述符关闭、`std.fs` 符号链接越界防护及 `stdx.net.tls` 对端证书链释放。
+  - **`cjcj-tools` 集中加固**：回移近 7 周上游修复，涵盖 `cjpm` 锁文件与模块/可执行文件名校验、Git 引用校验与子进程环境隔离、`cjpm run --name` 组织名支持、覆盖率文件保留、`hle` 升级 `cjbind` 至 `v0.4.0`（含下载校验及文件名/匿名属性名净化）、`cjprof` 采样参数校验以及 Windows 下版本化 `libLLVM-Foundation` 动态库自动匹配。
+- **组件版本锚点**：`cjcj` `c4ec2b9e09` · `cjcj-llvm` `3c365f026d`（LLVM 23.1.8）· `cangjie-runtime` `d346809d2b` · `cangjie-stdx` `dc6c818715` · `cangjie-compiler`（CJDB / LLDB 23）`29652e3e6f` · `cjcj-tools` `0eadfb05d9`。
+
+---
+
+## `v0.0.6`（2026-12-24）
 
 在 `v0.0.5` 基础上迎来 **WebAssembly (Wasm32) 标准库与 `stdx` 生态全面扩展**，同步落地 **Local Mode 与 CHIR SROA 修复**、**驱动 / LTO / Mach-O dSYM / Windows UTF-16 加固**、**`@NoStackGrow` 与 GC 根/栈图精确化**，以及**编译期与运行期代码生成性能优化**。
 
@@ -87,9 +112,9 @@
 
 ## 演进路线展望
 
-面向 `v0.0.7` 及后续版本，研发重点将围绕以下方向持续推进：
+面向 `v0.0.8` 及后续版本，研发重点将围绕以下方向持续推进：
 
-1. **WebAssembly 生态向 WASI 0.2 / 0.3 演进**：接入 Component Model、`wasi:sockets`（`std.net`）、`wasi:http` 与异步栈切换 / 多段线性栈并发 JSPI。
-2. **编译器与代码生成性能**：持续优化前端多核并发吞吐、增量编译粒度与跨模块优化收益。
+1. **WebAssembly 向 WASI 0.3 与低开销生成演进**：跟进 WASI 0.3 原生 `stream` / `future` 异步接口与服务端 HTTP 组件世界，推进 `--wasm-stack-switching` 编译器全自动纤程栈克隆稳定化以及叶子函数阴影根栈帧省略。
+2. **编译器、标准库与代码生成深度优化**：继续挖掘前端词法/语义与增量编译吞吐、循环边界检查消除、位操作内建降级、标准库热路径去 FFI 化以及跨模块 ThinLTO 优化收益。
 3. **Local Mode 成熟化**：进一步打磨复杂泛型、异步与工具链（`cjfmt` / `LSPServer`）的模态协同体验。
 4. **工程质量与上游同步**：依托 `gc_opt_differential` 持续扩大差分模糊测试覆盖面，保持与上游仓颉语言特性、标准库及 LLVM 23+ 安全修复的同步。

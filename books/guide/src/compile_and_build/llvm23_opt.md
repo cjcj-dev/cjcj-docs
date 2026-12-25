@@ -6,9 +6,9 @@
 
 ## LLVM 23.1.8 最小侵入式架构
 
-- **独立 `llvm_passes` 插件/归档**：仓颉专用的安全点放置（Safepoint Placement）、GC 状态点重写（`CJRewriteStatepoint`）、屏障降级、运行时内建降级（`CJRuntimeLowering`）与结构优化 Pass 全部独立封装在 `cjcj` 仓库的 `llvm_passes/` 中，对上游 LLVM 的 `PassBuilder` / `PassRegistry.def` 保持零行侵入修改。
-- **全面拥抱 LLVM 23 IR 语义**：适配 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。
-- **紧凑栈图与帧布局保障**：采用入口相对函数映射表（Entry-Relative Function Map）与跨函数共享叶栈图，托管函数强制保留帧指针并通过 MIR 帧对称性校验；`v0.0.5` 进一步补齐了 X86-64 / AArch64 / WinEH 下异常抛出、栈溢出检测、元数据和运行时内建的 5 处安全点/栈图路径。
+- **独立 `llvm_passes` 插件/归档**：仓颉专用的安全点放置（Safepoint Placement）、GC 状态点重写（`CJRewriteStatepoint`）、屏障降级、运行时内建降级（`CJRuntimeLowering`）、不可变类字段传播（`CJFinalFieldCSE`）与小端加载合并（`CJEndianLoadOpt`）等 Pass 全部独立封装在 `cjcj` 仓库的 `llvm_passes/` 中，对上游 LLVM 的 `PassBuilder.cpp` / `PassBuilderPipelines.cpp` / `PassRegistry.def` 保持零行侵入修改，并仅通过 `PassBuilder.h` 头文件访问器向 LTO 插件暴露 `ThinLTOImportSummary` / `LTOExportSummary` 摘要索引。
+- **全面拥抱 LLVM 23 IR 与 GC 副作用建模**：适配 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。仓颉 GC 读写与数组拷贝内建标记为 `willreturn` 以消除未使用的死引用读取（同时保护安全点根槽、`volatile cj.memset` 及循环内的弱引用读取不被 LICM 误外提），冷函数自动切换为紧凑型运行时屏障调用，AArch64（单条 `ldp`）与 X86-64（内存操作数直接比较）的 TLAB 分配快路径进一步缩短。
+- **紧凑栈图与 ELF `SHF_LINK_ORDER` 元数据回收**：采用入口相对函数映射表（Entry-Relative Function Map）与跨函数共享叶栈图，托管函数强制保留帧指针并通过 MIR 帧对称性校验。自 `v0.0.7` 起，ELF 目标上的紧凑 V3 `cjmeta_funcmap3` 段改用关联宿主函数符号的 `SHF_LINK_ORDER` 替代无条件 `SHF_GNU_RETAIN`（并在 LLD 的 `--icf` 与 `-r` 可重定位部分链接中专门保护函数映射表依赖），使 `--gc-sections` 在裁剪未引用托管函数时可一并回收其对应的 `cjmeta_funcmap3`、`cjmeta_methodinfo` 与 `cjmeta_stackmap` 元数据段。
 
 ---
 
@@ -16,9 +16,9 @@
 
 | 选项 | 适用场景 | 行为说明 |
 |---|---|---|
-| `-O0` | 日常开发与 `cjdb` 调试 | 关闭大部分优化以获得最快编译速度与最精准的调试体验（也是差分测试的基准配置）。 |
-| `-O1` | 轻量优化 | 启用基础 CHIR 与 LLVM 标量优化，兼顾编译时间与运行速度。 |
-| `-O2` | **推荐生产默认** | 启用完整 CHIR + LLVM 双层部分逃逸分析（PEA）与栈分配、全局/局部去虚化与预特化 `TypeInfo`、`Option<Ref>` Niche 压缩、CHIR 尾递归消除、只读静态量优化、循环向量化、`std.binary` 字节序交换降级为 `llvm.bswap` 及 Caller-Locality 函数排序。 |
+| `-O0` | 日常开发与 `cjdb` 调试 | 关闭大部分优化以获得最快编译速度与最精准的调试体验（也是差分测试的基准配置）；非增量原生构建默认采用自适应模块切分（最高 16 分片）以避免小包过度切分并加速大包并行生成。 |
+| `-O1` | 轻量优化 | 启用基础 CHIR 与 LLVM 标量优化，以及非逃逸直接调用闭包的捕获参数提升（省去闭包环境类堆分配），兼顾编译时间与运行速度。 |
+| `-O2` | **推荐生产默认** | 启用完整 CHIR + LLVM 双层部分逃逸分析（PEA）与栈分配、普通类与具体泛型类（如 `Box<Int64>`）CHIR SROA 标量化、不可变 `class` `let` 标量字段 `!cj.final` 跨调用 CSE 与循环外提、全局/局部去虚化与预特化 `TypeInfo`、`Option<Ref>` Niche 压缩、CHIR 尾递归消除、只读静态量优化、`std.binary` 大小端读取快路径内联与连续小端加载树合并（`CJEndianLoadOpt` + `llvm.bswap`）、`64×64→128` 单乘法宽乘降级、混合位宽 `Bool` 槽位提升、循环向量化、Caller-Locality 函数排序以及单调工作量自适应并行模块切分（最高 24 分片）。 |
 | `-O3` | 极致计算吞吐 | 在 `-O2` 基础上采用更激进的内联、循环展开与向量化策略。 |
 | `-Os` | 体积优先 | 启用 LLVM `optsize` 属性，优先缩减代码体积同时保持良好性能。 |
 | `-Oz` | 极致体积裁剪 | 启用 LLVM `minsize` 属性；为保障托管栈图与异常展开不变量，`-Oz` 下自动禁用 machine outlining。 |
@@ -37,7 +37,7 @@ cjc -Oz main.cj -o app_small
 
 ## LTO 与 ThinLTO（含 WPD 全程序去虚化）
 
-`cjcj` 支持基于 LLVM bitcode 的全程序链接期优化，并在 `v0.0.3` 起引入了面向封闭类层次的 **ThinLTO Whole-Program Devirtualization（WPD）** 可见性元数据，显著提升跨包虚调用的内联与去虚化比例。
+`cjcj` 支持基于 LLVM bitcode 的全程序链接期优化，并在 `v0.0.3` 起引入了面向封闭类层次的 **ThinLTO Whole-Program Devirtualization（WPD）** 可见性元数据，显著提升跨包虚调用的内联与去虚化比例；`v0.0.7` 进一步在 `LTOBackend` 中向 `PassBuilder` 插件无全局状态地传递每任务 `ThinLTOImportSummary` 与 `LTOExportSummary` 模块摘要索引。
 
 ### 常用 LTO 选项
 
@@ -69,7 +69,7 @@ cjc -O2 --lto=thin --static-std main.cj -o app_static
 
 ## 目标微架构调优：`--target-cpu`
 
-通过 `--target-cpu=<cpu>` 可指示 LLVM 23 后端针对特定处理器微架构启用对应的指令集（如 AVX2、AVX-512、NEON/SVE、Apple M 系列调度模型）与指令调度参数：
+通过 `--target-cpu=<cpu>` 可指示进程内与外部 `opt` / `llc` LLVM 23 后端统一针对特定处理器微架构启用对应的指令集（如 AVX2、AVX-512、NEON/SVE、Apple M 系列调度模型）与指令调度参数：
 
 ```bash
 # 针对当前构建机本机 CPU 极致优化（仅限本机部署时使用）
