@@ -129,7 +129,7 @@
         <h1 class="title">cjcj 文档</h1>
 
         <p>
-            欢迎阅读 <code>cjcj</code> 文档。<code>cjcj</code> 是仓颉编程语言的快速、兼容的自举实现，采用纯仓颉编写的编译器前端、LLVM 23 代码生成后端与分代并发 ZGC 运行时。
+            欢迎阅读 <code>cjcj</code> 文档。<code>cjcj</code> 是仓颉编程语言的自举实现，包含纯仓颉编译器前端、LLVM 23 代码生成后端、分代并发 ZGC 与纯仓颉自举运行时（<code>cjcj-runtime</code>）。
         </p>
         <p>
             如果你只想查阅标准库与扩展库接口，可以直接访问 <a href="api/index.html">cjcj API 参考文档</a>。
@@ -171,19 +171,19 @@
             <a href="guide/local_mode/local_mode.html">局部内存管理</a>介绍原生平台上的模态类型约束与非逃逸区域分配机制。
         </p>
 
-        <h3 id="zgc">分代并发 ZGC 运行时<a class="anchor" href="#zgc" aria-label="本节链接">§</a></h3>
+        <h3 id="zgc">分代并发 ZGC 与自举运行时<a class="anchor" href="#zgc" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/concurrency/zgc_runtime.html">分代并发 ZGC 运行时</a>说明 <code>cjcj</code> 运行时的内存布局、并发标记/转移与调优环境变量。
+            <a href="guide/concurrency/zgc_runtime.html">分代并发 ZGC 运行时</a>说明内存布局、并发标记/转移、纯仓颉运行时模块（<code>cjcj-runtime</code> / <code>--runtime-abi=cangjie</code>）与调优环境变量。
         </p>
 
-        <h3 id="llvm23">LLVM 23 后端与编译优化<a class="anchor" href="#llvm23" aria-label="本节链接">§</a></h3>
+        <h3 id="llvm23">LLVM 23 后端、编译优化与底层系统编程<a class="anchor" href="#llvm23" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/compile_and_build/llvm23_opt.html">LLVM 23 后端与编译优化</a>介绍基于 LLVM 23 的编译管线、LTO 与常用优化选项。
+            <a href="guide/compile_and_build/llvm23_opt.html">LLVM 23 后端与编译优化</a>介绍基于 LLVM 23 的编译管线、LTO、<code>--target-cpu</code> / <code>--target-features</code> 与实测基准；<a href="guide/FFI/cangjie-c.html">仓颉-C 互操作</a>涵盖 C ABI、<code>asm!</code> / <code>global_asm!</code> 内联汇编与 <code>--freestanding</code> 无运行时编译。
         </p>
 
-        <h3 id="wasm32-cross">WebAssembly（Wasm32）与交叉编译<a class="anchor" href="#wasm32-cross" aria-label="本节链接">§</a></h3>
+        <h3 id="wasm32-cross">WebAssembly（WASI 0.2 / 0.3 / 浏览器编译器 SDK）与交叉编译<a class="anchor" href="#wasm32-cross" aria-label="本节链接">§</a></h3>
         <p>
-            面向浏览器与 WASI 的 <a href="guide/compile_and_build/wasm32.html">Wasm32 开发指南</a>、<a href="guide/FFI/cangjie-wasm-js.html">仓颉-JavaScript（Wasm）互操作</a>，以及面向多架构目标的 <a href="guide/compile_and_build/cross_compilation.html">交叉编译指南</a>。
+            面向 WASI（Preview 1 / 0.2 / 0.3 异步组件）与浏览器的 <a href="guide/compile_and_build/wasm32.html">Wasm32 开发指南</a>（含浏览器端双模式 <code>cjc-browser-sdk.mjs</code> 编译器 SDK）、<a href="guide/FFI/cangjie-wasm-js.html">仓颉-JavaScript（Wasm）互操作</a>，以及面向多架构目标的 <a href="guide/compile_and_build/cross_compilation.html">交叉编译指南</a>。
         </p>
     </main>
 

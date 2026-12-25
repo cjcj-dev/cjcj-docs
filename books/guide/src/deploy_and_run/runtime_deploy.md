@@ -2,7 +2,7 @@
 
 为了使仓颉可执行程序能够在不同的操作系统环境中正常运行，仓颉语言提供了一套运行时（`runtime`）环境。该运行时环境为仓颉可执行程序提供分代并发 ZGC 垃圾回收、`cjthread` 调度以及其他系统资源访问能力。
 
-安装完整的仓颉工具链包含了编译环境和运行时的安装（详情请参见 [安装与环境配置](../first_understanding/install.md)）。如果不需要编译代码，仅仅是运行动态链接的可执行程序，也可以在目标环境中独立部署运行时动态库。`cjcj` 已全面移除 `libboundscheck` 外部运行时依赖，只需部署 SDK 中的 `runtime/lib/<platform>_cjnative` 目录即可。
+安装完整的仓颉工具链包含了编译环境和运行时的安装（详情请参见 [安装与环境配置](../first_understanding/install.md)）。如果不需要编译代码，仅仅是运行动态链接的可执行程序，也可以在目标环境中独立部署运行时动态库。`cjcj` 已全面移除 `libboundscheck` 外部运行时依赖，纯仓颉自举运行时组件（`cjcj-runtime`）在构建期已直接合入 `libcangjie-runtime` 动态库/静态库内部，部署时只需拷贝 SDK 中的 `runtime/lib/<platform>_cjnative` 目录即可。
 
 **值得注意的是**，编译时使用 [全静态链接](../Appendix/compile_options.md#--static) 仓颉库（或 `--static-std` 静态链接标准库），运行时模块会在编译时直接嵌入到可执行文件中，无需在目标环境额外配置动态库路径。
 
@@ -10,8 +10,8 @@
 
 1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cjcj-0.0.7-linux-x64.tar.gz`：适用于 x86_64 架构 Linux 系统。
-    - `cjcj-0.0.7-linux-aarch64.tar.gz`：适用于 aarch64 架构 Linux 系统。
+    - `cjcj-0.0.8-linux-x64.tar.gz`：适用于 x86_64 架构 Linux 系统。
+    - `cjcj-0.0.8-linux-aarch64.tar.gz`：适用于 aarch64 架构 Linux 系统。
 
 2. 将下载的安装包解压到合适的目录。解压后的 `cangjie/runtime` 目录存放了仓颉 `runtime` 的全部动态库。
 
@@ -25,8 +25,8 @@
 
 1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载适配平台架构的 `cjcj` 发布包：
 
-    - `cjcj-0.0.7-darwin-arm64.tar.gz`：适用于 Apple Silicon (aarch64) macOS 系统。
-    - `cjcj-0.0.7-darwin-x64.tar.gz`：适用于 Intel (x86_64) macOS 系统。
+    - `cjcj-0.0.8-darwin-arm64.tar.gz`：适用于 Apple Silicon (aarch64) macOS 系统。
+    - `cjcj-0.0.8-darwin-x64.tar.gz`：适用于 Intel (x86_64) macOS 系统。
 
 2. 解压至合适的目录，定位其中的 `cangjie/runtime` 目录。
 
@@ -38,7 +38,7 @@
 
 ## Windows
 
-1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.7-windows-x64.zip`。
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.8-windows-x64.zip`。
 
 2. 解压至合适的目录，定位其中的 `cangjie\runtime` 目录。
 

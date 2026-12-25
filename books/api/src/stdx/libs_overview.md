@@ -32,6 +32,7 @@
 | Android       | aarch64   | Android API 23 或更高版本 |
 | Android       | x86_64    | Android API 26 或更高版本 |
 | Android       | arm32     | Android API 23 或更高版本 |
+| WebAssembly   | wasm32    | `cjcj-stdx-<version>-wasm.zip`：`wasm32-wasi`（23 包）、`wasm32-wasip2` / `wasm32-wasip3`（25 包，含 `stdx.net.http`）、`wasm32-js`（20 包；分包支持矩阵见 [WebAssembly 开发指南](../../guide/compile_and_build/wasm32.html)） |
 
 ## 使用指导
 

@@ -6,7 +6,7 @@
 
 内置的 `@JS` 与 `@JSExport` 注解仅在目标平台为 `--target=wasm32-js` 或 `--target=wasm32-unknown-js` 时激活。
 
-- 在原生目标（Linux、macOS、Windows、Android、iOS、OpenHarmony）以及 `--target=wasm32-wasi`、`--target=wasm32-wasip2` 目标下，`JS` 与 `JSExport` 保持为普通标识符或用户自定义宏名，不会与已有代码或宏定义产生命名冲突。
+- 在原生目标（Linux、macOS、Windows、Android、iOS、OpenHarmony）以及 `--target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 目标下，`JS` 与 `JSExport` 保持为普通标识符或用户自定义宏名，不会与已有代码或宏定义产生命名冲突。
 - 跨平台项目中可配合条件编译 `@When[wasm32_js]`（启用实验性多栈 JSPI 时可额外配合 `@When[wasm_stack_switching]`，参见[条件编译](../compile_and_build/conditional_compilation.md)）隔离 Wasm/JS 互操作代码。
 
 ## 从 JavaScript 导入：`@JS`
@@ -181,7 +181,41 @@ public foreign class HostBox {
 - **前端打包器友好导入**：随包收集的相对路径 `./...` provider 模块会生成静态字面量 `() => import("./...")` 加载闭包，便于打包器分析依赖图；Node.js 专属内置模块（`node:fs/promises`、`node:path`、`node:worker_threads`、`node:url`）与外部宿主说明符则通过带 `/* webpackIgnore: true */ /* @vite-ignore */` 标记的动态导入按需加载，避免浏览器打包阶段报错。
 - **显式 `--wasm-jspi` 与多栈并发 JSPI（`--wasm-stack-switching`）**：
   - 当声明中使用了 `async: true` 或编译时显式传入 `--wasm-jspi` 时，适配器会在初始化阶段校验 `WebAssembly.Suspending` 与 `WebAssembly.promising`，使用 `WebAssembly.promising` 包装模块初始化与入口调用；在浏览器主线程配合 `--wasm-threads` 使用时，还会自动把阻塞式 Worker `join` 切换为基于带标签完成通知的 `WebAssembly.Suspending` 异步等待。
-  - 默认 JSPI 模式在单一线程栈上运行并拦截重叠挂起；如需允许多个异步导出在挂起等待宿主 `Promise` 期间并发交错执行或重入，可在编译时启用实验性选项 `--experimental --wasm-stack-switching`（同时激活 `@When[wasm_stack_switching]`），由运行时为每次挂起调用隔离独立的 1 MiB 线性纤程栈（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）。
+  - 默认 JSPI 模式在单一线程栈上运行并拦截重叠挂起；如需允许多个异步导出在挂起等待宿主 `Promise` 期间并发交错执行或重入，可在编译时启用实验性选项 `--experimental --wasm-stack-switching`（同时激活 `@When[wasm_stack_switching]`），由编译器自动沿跨包与间接调用链克隆传递纤程 owner，并在运行时为每次挂起调用隔离带栈边界检查的独立 1 MiB 线性纤程栈（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）。
+
+### 在浏览器内直接编译并调用 `@JSExport`（`cjc-browser-sdk.mjs`）
+
+除在本地命令行运行 `cjc --target=wasm32-js` 外，`v0.0.8` 提供的纯 ESM 浏览器编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）还支持在浏览器内存中直接编译包含 `@JSExport` 的仓颉源码并通过 `calls` 参数立即调用导出函数或构造导出类（完整双模式配置、`playground.html` 与特性探测 API 见 [浏览器端 Wasm 编译器 SDK](../compile_and_build/wasm32.md#浏览器端-wasm-编译器-sdkwasm32-js-browser-compiler-sdk)）：
+
+```javascript
+import { createCjcBrowserCompiler } from "./cjc-browser-sdk.mjs";
+
+const compiler = await createCjcBrowserCompiler({
+    wasmUrl: "./cjc-compiler.wasm",
+    glueUrl: "./cjc-compiler.mjs",
+    llvmBackendUrl: "./llvm-wasm-backend.mjs",
+    llvmWasmUrl: "./llvm-wasm-backend.wasm",
+    stdlibManifestUrl: "./stdlib-manifest.json",
+    stdlibArchivesManifestUrl: "./stdlib-archives-manifest.json",
+    backendMode: "llvm",
+    flags: "all",
+});
+
+const out = await compiler.compileAndRun(
+    `
+    @JSExport
+    public func add(a: Int64, b: Int64): Int64 {
+        return a + b
+    }
+    `,
+    {
+        outputType: "dylib",
+        optLevel: "O2",
+        calls: [{ fn: "add", args: [19n, 23n] }],
+    }
+);
+console.log(out.results[0]); // 42n
+```
 
 ## 完整示例
 

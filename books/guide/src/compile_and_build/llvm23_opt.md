@@ -6,8 +6,8 @@
 
 ## LLVM 23.1.8 最小侵入式架构
 
-- **独立 `llvm_passes` 插件/归档**：仓颉专用的安全点放置（Safepoint Placement）、GC 状态点重写（`CJRewriteStatepoint`）、屏障降级、运行时内建降级（`CJRuntimeLowering`）、不可变类字段传播（`CJFinalFieldCSE`）与小端加载合并（`CJEndianLoadOpt`）等 Pass 全部独立封装在 `cjcj` 仓库的 `llvm_passes/` 中，对上游 LLVM 的 `PassBuilder.cpp` / `PassBuilderPipelines.cpp` / `PassRegistry.def` 保持零行侵入修改，并仅通过 `PassBuilder.h` 头文件访问器向 LTO 插件暴露 `ThinLTOImportSummary` / `LTOExportSummary` 摘要索引。
-- **全面拥抱 LLVM 23 IR 与 GC 副作用建模**：适配 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。仓颉 GC 读写与数组拷贝内建标记为 `willreturn` 以消除未使用的死引用读取（同时保护安全点根槽、`volatile cj.memset` 及循环内的弱引用读取不被 LICM 误外提），冷函数自动切换为紧凑型运行时屏障调用，AArch64（单条 `ldp`）与 X86-64（内存操作数直接比较）的 TLAB 分配快路径进一步缩短。
+- **独立 `llvm_passes` 插件/归档**：仓颉专用的安全点放置（Safepoint Placement）、GC 状态点重写（`CJRewriteStatepoint`）、被支配 ZGC 屏障消除（精确至安全点区间，覆盖对象字段与数组元素）、运行时内建降级（`CJRuntimeLowering`）、不可变类字段传播（`CJFinalFieldCSE`）与小端加载合并（`CJEndianLoadOpt`）等 Pass 全部独立封装在 `cjcj` 仓库的 `llvm_passes/` 中，对上游 LLVM 的 `PassBuilder.cpp` / `PassBuilderPipelines.cpp` / `PassRegistry.def` 保持零行侵入修改，并仅通过 `PassBuilder.h` 头文件访问器向 LTO 插件暴露 `ThinLTOImportSummary` / `LTOExportSummary` 摘要索引。
+- **适配 LLVM 23 IR 与 GC 副作用建模**：支持 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。仓颉 GC 读写与数组拷贝内建标记为 `willreturn` 以消除未使用的死引用读取（同时保护安全点根槽、`volatile cj.memset` 及循环内的弱引用读取不被 LICM 误外提），内联汇编（[`asm!`](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）调用自动跳过 `gc.statepoint` 包装，冷函数自动切换为紧凑型运行时屏障调用，AArch64 与 X86-64 的安全点轮询、栈边界检查及对象/数组 TLAB 分配快路径均进一步收紧。
 - **紧凑栈图与 ELF `SHF_LINK_ORDER` 元数据回收**：采用入口相对函数映射表（Entry-Relative Function Map）与跨函数共享叶栈图，托管函数强制保留帧指针并通过 MIR 帧对称性校验。自 `v0.0.7` 起，ELF 目标上的紧凑 V3 `cjmeta_funcmap3` 段改用关联宿主函数符号的 `SHF_LINK_ORDER` 替代无条件 `SHF_GNU_RETAIN`（并在 LLD 的 `--icf` 与 `-r` 可重定位部分链接中专门保护函数映射表依赖），使 `--gc-sections` 在裁剪未引用托管函数时可一并回收其对应的 `cjmeta_funcmap3`、`cjmeta_methodinfo` 与 `cjmeta_stackmap` 元数据段。
 
 ---
@@ -18,7 +18,7 @@
 |---|---|---|
 | `-O0` | 日常开发与 `cjdb` 调试 | 关闭大部分优化以获得最快编译速度与最精准的调试体验（也是差分测试的基准配置）；非增量原生构建默认采用自适应模块切分（最高 16 分片）以避免小包过度切分并加速大包并行生成。 |
 | `-O1` | 轻量优化 | 启用基础 CHIR 与 LLVM 标量优化，以及非逃逸直接调用闭包的捕获参数提升（省去闭包环境类堆分配），兼顾编译时间与运行速度。 |
-| `-O2` | **推荐生产默认** | 启用完整 CHIR + LLVM 双层部分逃逸分析（PEA）与栈分配、普通类与具体泛型类（如 `Box<Int64>`）CHIR SROA 标量化、不可变 `class` `let` 标量字段 `!cj.final` 跨调用 CSE 与循环外提、全局/局部去虚化与预特化 `TypeInfo`、`Option<Ref>` Niche 压缩、CHIR 尾递归消除、只读静态量优化、`std.binary` 大小端读取快路径内联与连续小端加载树合并（`CJEndianLoadOpt` + `llvm.bswap`）、`64×64→128` 单乘法宽乘降级、混合位宽 `Bool` 槽位提升、循环向量化、Caller-Locality 函数排序以及单调工作量自适应并行模块切分（最高 24 分片）。 |
+| `-O2` | **推荐生产默认** | 启用完整 CHIR + LLVM 双层部分逃逸分析（PEA）与栈分配、普通类/具体泛型类/`Option<T>`/嵌套结构体及不逃逸对象聚合槽位的 CHIR SROA 标量化、不可变 `class` `let` 标量字段 `!cj.final` 跨调用 CSE 与循环外提、非 `open` 方法与内联后派发的全局/局部去虚化、被支配类型测试收窄与循环不变量 `TypeInfo` 外提、`Option<Ref>` Niche 压缩、CHIR 尾递归消除、`std.math` 位操作内建（`popcount` / `clz` / `ctz` / `bswap` / 旋转移位）直接降级、字面量移位零守卫与变量移位单次比较守卫、`std.binary` 大小端读取快路径内联与连续小端加载树合并（`CJEndianLoadOpt` + `llvm.bswap`）、`64×64→128` 单乘法宽乘降级、被支配 ZGC 屏障消除、循环向量化、Caller-Locality 函数排序以及单调工作量自适应并行模块切分（最高 24 分片）。 |
 | `-O3` | 极致计算吞吐 | 在 `-O2` 基础上采用更激进的内联、循环展开与向量化策略。 |
 | `-Os` | 体积优先 | 启用 LLVM `optsize` 属性，优先缩减代码体积同时保持良好性能。 |
 | `-Oz` | 极致体积裁剪 | 启用 LLVM `minsize` 属性；为保障托管栈图与异常展开不变量，`-Oz` 下自动禁用 machine outlining。 |
@@ -37,7 +37,7 @@ cjc -Oz main.cj -o app_small
 
 ## LTO 与 ThinLTO（含 WPD 全程序去虚化）
 
-`cjcj` 支持基于 LLVM bitcode 的全程序链接期优化，并在 `v0.0.3` 起引入了面向封闭类层次的 **ThinLTO Whole-Program Devirtualization（WPD）** 可见性元数据，显著提升跨包虚调用的内联与去虚化比例；`v0.0.7` 进一步在 `LTOBackend` 中向 `PassBuilder` 插件无全局状态地传递每任务 `ThinLTOImportSummary` 与 `LTOExportSummary` 模块摘要索引。
+`cjcj` 支持基于 LLVM bitcode 的全程序链接期优化，自 `v0.0.3` 起引入面向封闭类层次的 **ThinLTO Whole-Program Devirtualization（WPD）** 可见性元数据，在 `v0.0.7` 中向 LTO post-link 管线无全局状态地传递每分区 `ThinLTOImportSummary` / `LTOExportSummary` 模块摘要索引，并在 `v0.0.8` 进一步支持面向仓颉 `CJFuncTable` 函数表与 `cj.vfe.info` 元数据的基于值的全程序去虚化（Value-Based WPD）。
 
 ### 常用 LTO 选项
 
@@ -67,20 +67,43 @@ cjc -O2 --lto=thin --static-std main.cj -o app_static
 
 ---
 
-## 目标微架构调优：`--target-cpu`
+## 目标微架构与指令集特性：`--target-cpu` 与 `--target-features`
 
-通过 `--target-cpu=<cpu>` 可指示进程内与外部 `opt` / `llc` LLVM 23 后端统一针对特定处理器微架构启用对应的指令集（如 AVX2、AVX-512、NEON/SVE、Apple M 系列调度模型）与指令调度参数：
+通过 `--target-cpu=<cpu>`（需搭配 `--experimental`）与稳定选项 `--target-features <+feat,-feat,...>`，可指示进程内与外部 `opt` / `llc`、LTO / ThinLTO `lld` 以及增量编译缓存摘要统一采用指定的处理器微架构模型与细粒度指令集开关：
 
 ```bash
-# 针对当前构建机本机 CPU 极致优化（仅限本机部署时使用）
-cjc -O2 --target-cpu=native main.cj -o app_native
+# 针对当前构建机本机 CPU 启用可用指令集（需配合 --experimental，仅限同构机器部署）
+cjc --experimental -O2 --target-cpu=native main.cj -o app_native
 
 # 针对指定服务器微架构生成兼容二进制
-cjc -O2 --target-cpu=x86-64-v3 main.cj -o app_v3
+cjc --experimental -O2 --target-cpu=x86-64-v3 main.cj -o app_v3
+
+# 使用 --target-features 按需开关特定硬件指令集扩展（无需 --experimental，可重复传入并自动按逗号合并至目标默认特性）
+cjc -O2 --target-features=+avx2,+bmi2,-avx512f main.cj -o app_avx2
 
 # ARM64 / Apple Silicon 示例
-cjc -O2 --target-cpu=apple-m1 main.cj -o app_m1
+cjc --experimental -O2 --target-cpu=apple-m1 --target-features=+aes,+sha2 main.cj -o app_m1
 ```
+
+对于自举运行时底层调用或裸机系统模块，还可进一步结合 [`--runtime-abi=cangjie`](../Appendix/compile_options.md#--runtime-abilegacy-ccangjie) 与 [`--freestanding`](../Appendix/compile_options.md#--freestanding) 控制运行时调用约定与零运行时依赖构建。
+
+---
+
+## `v0.0.8` 编译与运行性能实测（`N=7` 交错对照）
+
+在 32 核 `x86_64` Linux 主机上采用 8 核绑定（`taskset`）、1 轮预热 + **`N=7` 轮轮换交错执行**的三臂对照基准测试（`v0.0.7` 正式版 vs `v0.0.8` C++ 运行时 vs `v0.0.8` `cjcj-runtime` 纯仓颉动态库，55 项负载全部校验退出码与确定性输出摘要）中，`v0.0.8` 实测表现如下：
+
+| 测试套件 | 负载数 | `v0.0.8`（C++ RT）相对 `v0.0.7` | `v0.0.8`（`cjcj-runtime` SO）相对 `v0.0.7` | 代表性实测项 |
+|---|---:|---|---|---|
+| **原生 ZGC 与运行时（Suite 1）** | 7 | **`1.007×`**（5/7 胜出） | **`0.923×`**（5/7 胜出） | `r1_alloc_throughput` **`1.215×`**（RSS 降低 `37%`：`398 MB` vs `630 MB`，`cjcj-runtime` 为 `363 MB`）；`r7_large_objects` **`1.247×`**（`cjcj-runtime`）；`r5_smr_stw` **`1.048×`**（最大 STW 降低 `1.12–1.90×`） |
+| **标准库零 FFI 与集合（Suite 2）** | 12 | **`1.206×`**（9/12 胜出） | **`1.208×`**（6/12 胜出） | 栈上零 FFI 格式化与 UTF-8 快路径带来 `stringwriter` **`3.11–3.17×`**（RSS `-55%`）、`unicode_rune` **`2.72–3.55×`**（RSS `-62%`）、无系统调用 `objectpool` **`2.01–2.13×`** |
+| **`stdx` 编解码与网络协议（Suite 3）** | 7 | **`1.466×`**（6/7 胜出） | **`1.508×`**（6/7 胜出） | `s3_hex_base64` **`2.36–2.39×`**（Hex 达 `2.98×`）、`s3_url_form` **`2.05–2.14×`**、`s3_http_chunked_small` **`1.52–1.77×`**、`s3_json_dom` **`1.32–1.39×`** |
+| **CHIR / LLVM 代码生成（Suite 4）** | 12 | **`0.963×`**（6/12 胜出） | **`1.001×`**（5/12 胜出） | `cg_bit_popcount` **`1.13–1.25×`**、`cg_devirt_iface_single` **`1.06–1.09×`**、`cg_barrier_array_store` **`1.02–1.17×`** |
+| **原生综合几何平均（Suites 1–4）** | **38** | **`1.126×`**（`+12.6%`） | **`1.129×`**（`+12.9%`） | 原生综合吞吐提升超过 `12.6%`，切换 `cjcj-runtime` 零总体吞吐损耗 |
+| **编译器自身构建速度（Suite 5，6 个前端包 77,623 行）** | 2 | **`-O0` `1.270×`** · **`-O2` `1.228×`** | **`-O0` `1.170×`** · **`-O2` `0.888×`** | `cjpm -j 8` 冷构建 `-O0` 中位耗时由 `146.9s` 降至 **`115.7s`**（峰值 RSS 由 `1718 MB` 降至 **`1488 MB`**，`-13.4%`）；`-O2` 由 `96.5s` 降至 **`78.6s`** |
+| **Wasm32（Suite 6，Wasmtime 51.0.2 & Node v23.11.1）** | 15 | **产物体积 `-16.7%`（`1.20×` 更小）** | **初始线性内存 `-29.6%`（`19` vs `27` 页）** | 默认开启 `CJW_SELFHOST_HEAP=ON` 纯仓颉 `rt_wasm` 堆相对 C 堆仅增加 **`+3.5 KiB`（`+0.35%`）** 二进制体积 |
+
+在一致性方面，`v0.0.8` 完整运行 **40,955 例**核心 HLT 测试集，通过 **39,087 例（`95.44%`）**，其中 `compiler/cjnative` 通过 **28,023 / 28,416 例（`98.62%`）**，相对 `v0.0.7` **0 未修复回归**。
 
 ---
 

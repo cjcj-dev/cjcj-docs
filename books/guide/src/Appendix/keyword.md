@@ -37,3 +37,5 @@
 |---|---|
 | `demode` | 启用 `--enable-local-mode` 且后接声明关键字或修饰符时，作为成员变量修饰符识别（参见[局部内存管理（Local Mode）](../local_mode/local_mode.md)）。 |
 | `exclave` | 启用 `--enable-local-mode` 且后接声明关键字或修饰符（以及 `exclave { ... }` 表达式）时作为关键字识别（参见[局部内存管理（Local Mode）](../local_mode/local_mode.md)）。 |
+| `asm` | 在表达式位置后接 `!(`（即 `asm!(...)`）时按内联汇编表达式解析；在其他位置仍可作为普通标识符（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）。 |
+| `global_asm` | 在顶层声明位置后接 `!(`（即 `global_asm!(...)`）时按模块级内联汇编声明解析；在其他位置仍可作为普通标识符（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）。 |

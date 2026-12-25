@@ -51,7 +51,7 @@ main(): Int64 {
 
 ## 内置编译条件变量
 
-仓颉提供的内置条件变量有：`os`、`arch`、`env`、`backend`、`cjc_version`、`debug`、`test`、`wasm`、`wasm32_wasi`、`wasm32_wasip2`、`wasm32_js` 和 `wasm_stack_switching`。
+仓颉提供的内置条件变量有：`os`、`arch`、`env`、`backend`、`cjc_version`、`debug`、`test`、`wasm`、`wasm32_wasi`、`wasm32_wasip2`、`wasm32_wasip3`、`wasm32_js` 和 `wasm_stack_switching`。
 
 ### os
 
@@ -269,25 +269,31 @@ main() {
 
 使用 `--test` 编译执行得到的测试结果，不使用 `--test` 也可正常完成编译运行得到 `run` 的信息。
 
-### wasm、wasm32_wasi、wasm32_wasip2、wasm32_js 与 wasm_stack_switching
+### wasm、wasm32_wasi、wasm32_wasip2、wasm32_wasip3、wasm32_js 与 wasm_stack_switching
 
-针对 WebAssembly 目标，仓颉内置了五个布尔条件变量，仅支持逻辑非运算符（`!`），且与所有内置条件变量一样不能通过 `--cfg` 重新定义：
+针对 WebAssembly 目标，仓颉内置了六个布尔条件变量，仅支持逻辑非运算符（`!`），且与所有内置条件变量一样不能通过 `--cfg` 重新定义：
 
-- `wasm`：目标架构为 `wasm32`（包括 `wasm32-wasi`、`wasm32-wasip2` 与 `wasm32-js`）时为真。
-- `wasm32_wasi`：目标属于 WASI 家族（含 `wasm32-wasi`、`wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1` 以及 `wasm32-wasip2`、`wasm32-unknown-wasip2`）时为真；若需仅针对 WASI Preview 1 编译，可组合写作 `@When[wasm32_wasi && !wasm32_wasip2]`。
+- `wasm`：目标架构为 `wasm32`（包括 `wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 与 `wasm32-js`）时为真。
+- `wasm32_wasi`：目标属于 WASI 家族（含 `wasm32-wasi`、`wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1`、`wasm32-wasip2`、`wasm32-unknown-wasip2` 以及 `wasm32-wasip3`、`wasm32-unknown-wasip3`）时为真；若需仅针对 WASI Preview 1 编译，可组合写作 `@When[wasm32_wasi && !wasm32_wasip2 && !wasm32_wasip3]`。
 - `wasm32_wasip2`：目标为 WASI 0.2（`wasm32-wasip2` 或 `wasm32-unknown-wasip2`）时为真。
+- `wasm32_wasip3`：目标为 WASI 0.3（`wasm32-wasip3` 或 `wasm32-unknown-wasip3`）时为真。
 - `wasm32_js`：目标为 `wasm32-js`（含 `wasm32-unknown-js`）时为真。
 - `wasm_stack_switching`：编译 Wasm 目标并显式开启 `--experimental --wasm-stack-switching` 多栈并发 JSPI 时为真。
 
 使用方式如下：
 
 ```cangjie
+@When[wasm32_wasip3]
+func platformName(): String {
+    "wasm32-wasip3"
+}
+
 @When[wasm32_wasip2]
 func platformName(): String {
     "wasm32-wasip2"
 }
 
-@When[wasm32_wasi && !wasm32_wasip2]
+@When[wasm32_wasi && !wasm32_wasip2 && !wasm32_wasip3]
 func platformName(): String {
     "wasm32-wasi"
 }
@@ -447,6 +453,7 @@ main() {
 | arm-linux-android23 | "arm"     | "Linux"     | "android" |
 | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | "wasm32" | "WASI" | "" |
 | wasm32-wasip2 / wasm32-unknown-wasip2 | "wasm32" | "WASI" | "" |
+| wasm32-wasip3 / wasm32-unknown-wasip3 | "wasm32" | "WASI" | "" |
 | wasm32-js / wasm32-unknown-js | "wasm32" | "JS" | "" |
 
 <sup>[android target]</sup> x86_64-linux-android[26+] 中 android 后缀的数字用于指定 Android API Level。未指定数字时，默认 API Level 为 26；指定数字（如 x86_64-linux-android33）表示 Android API Level 为 33，指定的数字应大于等于 26。

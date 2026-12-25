@@ -10,14 +10,24 @@
    - 将托管堆按生命周期划分为**年轻代（Young Generation）**与**老年代（Old Generation）**，绝大多数短命对象在年轻代被高频并发回收，长寿对象按动态年龄阈值（Tenuring Threshold）晋升至老年代。
    - 年轻代与老年代的标记、引用处理、转移（Relocation）均在应用线程运行期间并发完成，STW 仅用于极短的阶段切换与初始根同步。
 2. **着色指针与自愈屏障**
-   - 托管对象引用采用着色指针编码，读写屏障在访问陈旧引用时完成自愈与转发，避免全局长时间暂停。
-   - 写屏障与 `cjthread` 调度热路径经过缓存行对齐（运行队列 128 字节对齐）与无虚派发优化；新 TLAB 采用 **8 KiB 步进式渐进清零**避免提前退役浪费，且 `cjthread` 跨 carrier 线程复用时自动保留 **256 KiB** 以内的已扩容协程栈，显著降低多核竞争、`mmap` 锁争用与尾延迟。
-3. **线程握手与安全点（Handshake & Safepoint）**
-   - 结合带自适应自旋退避的统一握手等待循环（`WaitForCompletion` / `HandshakeSpinYield`）与紧凑入口相对函数映射表（Entry-Relative StackMap），运行时强制托管函数保留帧指针、启用 `PC_MISS` / `ZERO_ENTRIES` **fail-closed 守卫**，并通过单次二分查找 `FindRow` 与栈水位线原地读取位图扫描根指针，兼顾零漏根安全与极低扫描开销。
+   - 托管对象引用采用着色指针编码，读写屏障在访问陈旧引用时完成自愈与转发，避免全局长时间暂停；编译器后端在精确安全点区间内自动消除被支配的冗余对象字段与数组元素 ZGC 屏障，并在年轻代/老年代并发标记中直接统计叶子引用对象。
+   - 写屏障与 `cjthread` 调度热路径经过缓存行对齐（运行队列 128 字节对齐）与无虚派发优化；新 TLAB 采用 **8 KiB 步进式渐进清零**避免提前退役浪费，`cjthread` 跨 carrier 线程复用时自动保留 **256 KiB** 以内的已扩容协程栈（并在精确命中 `sp == stackGuard` 哨兵边界时确保至少翻倍扩容一次），降低多核竞争、`mmap` 锁争用与尾延迟。
+3. **单趟线程握手与安全点（Handshake & Safepoint）**
+   - 采用带自旋退避的单趟 STW 同步与双重检查 `ThreadSMR` 唤醒机制（`WaitForCompletion` / `HandshakeSpinYield`），配合紧凑入口相对函数映射表（Entry-Relative StackMap），强制托管函数保留帧指针、启用 `PC_MISS` / `ZERO_ENTRIES` **fail-closed 守卫**，并通过单次二分查找 `FindRow` 与栈水位线原地读取位图扫描根指针，兼顾零漏根安全与低扫描开销。
 4. **弹性物理内存归还（Uncommit）**
-   - 后台 Uncommitter 线程按延迟策略将长时间空闲的堆页归还给操作系统，在峰值过后自动回落进程 RSS；对于短命批处理进程（如编译器自身），可显式关闭 Uncommit 换取极致吞吐。
+   - 后台 Uncommitter 线程按延迟策略将长时间空闲的堆页归还给操作系统，在峰值过后自动回落进程 RSS；对于短命批处理进程（如编译器自身），可显式关闭 Uncommit 换取吞吐。
 5. **编译器专用堆默认策略**
-   - 自 `v0.0.4` 起，`cjc` 编译器进程自身在 Linux、macOS 与 Windows 全平台默认采用 **4 GB 堆下限 + `cjUncommit=0`** 的内嵌配置，大幅减少大规模工程编译时的 GC 触发频次（用户编译出的业务程序仍使用标准默认堆配置）。
+   - 自 `v0.0.4` 起，`cjc` 编译器进程自身在 Linux、macOS 与 Windows 全平台默认采用 **4 GB 堆下限 + `cjUncommit=0`** 的内嵌配置，减少大规模工程编译时的 GC 触发频次（用户编译出的业务程序仍使用标准默认堆配置）。
+
+---
+
+## 纯仓颉自举运行时组件（`cjcj-runtime`）与直接仓颉 ABI
+
+自 `v0.0.8` 起，`cjcj` 将原本由 C/C++ 实现的运行时子系统分层迁移至纯仓颉编写的 **[`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime)** 包体系，并在构建期通过 [`--freestanding`](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作) 模式直接合入标准运行时库（Wasm32 平台的默认纯仓颉 `rt_wasm` 堆详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-垃圾回收自举纯仓颉堆与运行时改进)）：
+
+- **原生 `libcangjie-runtime` 纯仓颉包合入（`CJCJ_SELFHOST_RUNTIME=ON`）**：在 Linux `x86_64` 原生构建中默认开启 `CJCJ_SELFHOST_RUNTIME=ON`（配合 `CJCJ_SELFHOST_EXTENDED_PACKAGES=AUTO|ON|OFF`，可通过 `-DCJCJ_SELFHOST_RUNTIME=OFF` 切回纯 C++ 对照构建），以 `cjc --freestanding -O2` 编译 `rt_asm`（含 `<300` 行架构汇编）、`rt_sys`、`rt_mem`、`rt_obj`、`rt_loader`、`rt_sync` 与 `rt_eh` 共 7 个纯仓颉运行时包，直接从 `libcangjie-runtime.{so,a}` 导出 88 个纯仓颉 ABI 符号（`_CN6rt_obj*`、`_CN7rt_sync*`、`_CN9rt_loader*`、`_CN5rt_eh*` 及轻量包生命周期桩）并随 SDK 产出对应的 `modules/*.cjo` 接口文件。对尚未切换调用约定的 C++ 与存量二进制调用方，链接阶段通过零指令开销的 ELF `--defsym` 符号别名（`CJ_MCC_*` / `MCC_*` → `_CN6rt_obj*`）保持二进制兼容。
+- **编译器直接仓颉运行时调用约定（`--runtime-abi=cangjie`）**：`cjc` 新增 [`--runtime-abi=[legacy-c|cangjie]`](../Appendix/compile_options.md#--runtime-abilegacy-ccangjie) 选项（当前默认 `legacy-c`）。指定 `--runtime-abi=cangjie` 时，代码生成器将 `TypeInfo` 类型种类谓词查询直接降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，调用点无需生成 `gc.statepoint`）的原生仓颉调用约定调用，并将协程休眠原语直接降级为 `rt_sync.syncSleepNanos`（保留安全点状态点但省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` C 过渡桩）；涉及对象地址在移动式 GC 下重定位的 `Mutex` / `Monitor` / `Future` 操作仍走安全固定路径。
+- **实测兼容性与吞吐一致性**：在 2,392 例核心 HLT `Runtime/` + `regression/` 测试集中，合入 7 个纯仓颉 ABI 包的 `libcangjie-runtime.so` 通过 **2,296 例（`95.99%`）**，相对 `v0.0.7` **零动态回归**并额外修复 **17 例**既有失败用例；在 38 项原生 `N=7` 交错基准测试中，挂载纯仓颉运行时动态库相对 `v0.0.7` 几何平均加速 **`1.129×`**（C++ 运行时对照臂为 `1.126×`），切换零额外吞吐损耗。
 
 ---
 

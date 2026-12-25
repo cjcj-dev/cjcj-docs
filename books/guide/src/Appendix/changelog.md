@@ -1,10 +1,35 @@
-# 版本变更日志 (`v0.0.1`–`v0.0.7`)
+# 版本变更日志 (`v0.0.1`–`v0.0.8`)
 
 本页汇总 `cjcj` 历次公开发布的核心里程碑、关键改进与后续演进方向。完整构建产物与校验和可在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases) 获取。
 
 ---
 
-## `v0.0.7`（2026-12-25 · 当前最新正式版）
+## `v0.0.8`（2026-12-26 · 当前最新正式版）
+
+在 `v0.0.7` 基础上落地**纯仓颉自举运行时（`cjcj-runtime`）默认切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **Rust 风格 `asm!` / `global_asm!` 内联汇编、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
+
+- **纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI**：
+  - **Wasm32 默认纯仓颉堆（`CJW_SELFHOST_HEAP=ON`）**：`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 与 `wasm32-js` 四个单线程目标默认切换至由 `cjc --freestanding -O2` 编译的纯仓颉 `rt_wasm` 标记-清除堆，原生定义 `CJ_MCC_New*`、`CJ_MCC_OnFinalizerCreated`、`cjw_collect`、`cjw_arena_bytes` 与 `cjw_tlab_return`，完整对齐 `CJ_WASM_GOGC`、`cjw_gc_set_hook`、`CJ_WASM_GC_VERIFY=1..3` 与 `CJ_WASM_HEAP_REDZONE=1`（保留 `-DCJW_SELFHOST_HEAP=OFF` C 堆开关及多线程自动回退）。
+  - **原生 `libcangjie-runtime` 纯仓颉包合入（`CJCJ_SELFHOST_RUNTIME=ON`）**：Linux `x86_64` 默认通过 `cjc --freestanding -O2` 将 `cjcj-runtime` 中的 `rt_asm`、`rt_sys`、`rt_mem`、`rt_obj`、`rt_loader`、`rt_sync`、`rt_eh` 共 7 个纯仓颉包合入 `libcangjie-runtime.{so,a}`，直接导出 88 个纯仓颉 ABI 符号与对应的 `modules/*.cjo` 接口文件，并通过零指令开销 ELF `--defsym` 别名保持 `CJ_MCC_*` / `MCC_*` 兼容。
+  - **`--runtime-abi=cangjie` 直接调用约定**：支持将 `TypeInfo` 类型种类谓词查询直接降级为对 `rt_obj`（标记 `gc-leaf-function`，省略调用方 `gc.statepoint`）的仓颉调用约定调用，并将协程休眠直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）。
+- **浏览器端双模式 Wasm 编译器 SDK 与全自动多栈 JSPI**：
+  - **`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`**：纯 ESM 零 Node 依赖的 `cjc-browser-sdk.mjs`（附 `cjc-browser-sdk.d.ts` 与交互式 `playground.html`），支持 `WebAssembly.compileStreaming` 流式加载、带 SHA-256 清单校验的 `VirtualFileSystem`（预载 84 个 `wasm32_js_cjnative` 标准库 `.cjo`/`.a` 资产）与 Web Worker 超时沙箱执行（`compileAndRun`）。
+  - **`fast` + `llvm` 双模式 100% 浏览器内编译**：同时内置单模块 `cjc-compiler.wasm`（`fast` `wasmemit` 直出 Wasm）以及 `lltext` → `llvm-wasm-backend.wasm`（Emscripten 编译的单目标 WebAssembly LLVM 23 `-O0`..`-O3`/`-Os`/`-Oz` + 全部 46 个仓颉专用 Pass + 内存 `wasm-ld` `lld::wasm::link`），无需任何服务端进程即可在浏览器内编译并运行包含 `std.collection.HashMap`、`std.sort` 与 `@JSExport` 的完整仓颉程序；内置 `detectFeatures()` / `resolveFlags('all')` 自动探测并支持 `--wasm-jspi`、`--experimental --wasm-stack-switching`、`--wasm-wide-arithmetic`、`--wasm-fp16`、`--wasm-tail-call`、`--wasm-relaxed-simd` 与 `--wasm-threads`。
+  - **编译器自动多栈 JSPI 克隆**：启用 `--experimental --wasm-stack-switching` 时，编译器自动沿可挂起导出到可挂起导入的跨包及间接调用链克隆传递纤程 owner，并在运行时执行纤程栈边界检查与全导出入口守卫。
+- **WASI 0.3 异步组件模型（`wasm32-wasip3`）与 0.3 网络栈**：
+  - 新增 `--target=wasm32-wasip3`（及 `wasm32-unknown-wasip3`）、默认开启的 `--wasm-async` 以及 `@When[wasm32_wasip3]` 条件编译变量，支持 s33 值类型索引组件编码与 `wasm-tools validate` 校验，产出 `wasi:cli/run@0.3.0` 异步组件或 Reactor 组件。
+  - 运行时基于 Component Model `waitable-set` 挂起调度 `Task`、`Future`、监视器等待、定时器与 `stream<u8>` / `future<u32>` 通道；内置 37 个 `std.*` 包与 25 个 `stdx.*` 包，其中 `std.net` 与 `stdx.net.http` 分别直连 **`wasi:sockets@0.3.0`** 与 **`wasi:http@0.3.0`**。
+- **系统编程、裸机模式与底层代码生成**：
+  - **Rust 风格 `asm!` 与 `global_asm!` 内联汇编**：零破坏性上下文语法，覆盖 `x86_64` 与 `aarch64` 寄存器约束（`in`/`out`/`lateout`/`inout`/`inlateout`/`const`/`sym`、`clobber_abi`、`options(pure, nomem, readonly, preserves_flags, nostack, noreturn, att_syntax)`），强制要求 `unsafe` 上下文并在编译期拒绝任何托管 GC 引用操作数，跳过 `gc.statepoint` 包装。
+  - **`--freestanding`、`@RuntimeFn`、裸指针原子内建与 `--target-features`**：新增 `--freestanding` 裸机无运行时编译模式（内存合成零运行时 `CType` / `CPointer` / `CFunc` / `VArray` / `CString` 核心面与 19 个 C11 裸指针原子/栅栏/`volatile` 内建，直出未修饰 `@C` 符号并省略全部运行时/标准库链接依赖）；新增 `@RuntimeFn` 函数体静态证明 `gc-leaf-function` 降级；新增稳定版 `--target-features <+feat,-feat,...>` 指令集特性控制。
+- **全链路性能优化与实测验证（`N=7` 交错基准 & 40,955 例 HLT）**：
+  - **标准库零 FFI 化、前端与中后端优化**：消除 `std.core` / `std.io` / `std.unicode` / `std.binary` / `std.objectpool` / `ArrayBlockingQueue` 高频 C-FFI 调用（栈上数值格式化、ASCII/UTF-8 零分配快路径、`@Frozen Thread.currentThread.id`、位打包 `AtomicUInt64` 队列槽位）及 `stdx` 编解码与 HTTP chunked 冗余拷贝；前端消除导入声明二次方排序与重复文件扫描；CHIR SROA 扩展至 `Option<T>`、嵌套结构体与聚合槽位，`std.math` 位操作直接降级为 LLVM 内建；LLVM 23 后端实现精确安全点区间内的被支配对象字段与数组元素 ZGC 屏障消除、基于 `CJFuncTable` 值的 WPD；ZGC 运行时采用单趟自旋退避 STW 握手同步并修复 `CJThreadStackSizeForLow` 精确命中 `sp == stackGuard` 边界的扩容翻倍逻辑；Wasm32 合并单函数阴影根栈帧 `alloca` 并缩减运行时静态 BSS。
+  - **`N=7` 三臂交错基准实测（相对 `v0.0.7`）**：38 项原生基准综合几何平均 **`1.126×`**（`+12.6%`；挂载 `cjcj-runtime` 动态库为 **`1.129×`**）；其中 `std` 套件 **`1.206×–1.208×`**（`stringwriter` `3.11–3.17×` 且 RSS `-55%`、`unicode_rune` `2.72–3.55×` 且 RSS `-62%`、`objectpool` `2.01–2.13×`），`stdx` 套件 **`1.466×–1.508×`**（`hex_base64` `2.36–2.39×`、`url_form` `2.05–2.14×`、`http_chunked_small` `1.52–1.77×`、`json_dom` `1.32–1.39×`），原生分配吞吐 `r1_alloc_throughput` **`1.215×`**（RSS `-37%`）；6 个自举前端包（77,623 行）`cjpm -j 8` 冷编译速度 `-O0` **`1.270×`**（`115.7s` vs `146.9s`，峰值 RSS `-13.4%`）、`-O2` **`1.228×`**（`78.6s` vs `96.5s`）；Wasm32 `.wasm` 静态体积缩减 **`16.7%`**（`1.20×` 更小），初始线性内存缩减 **`29.6%`**（`19` 页 vs `27` 页）。
+  - **40,955 例核心 HLT 一致性验证**：覆盖 `Runtime/` + `regression/`（2,392 例）、`API/std`（7,506 例）、`API/stdx`（2,070 例）、`compiler/cli`（571 例）与 `compiler/cjnative`（28,416 例，通过 28,023 例 = **`98.62%`**），总计通过 **39,087 例（`95.44%`）**，相对 `v0.0.7` **0 未修复回归**；7 包纯仓颉 ABI `libcangjie-runtime.so` 在 `Runtime/` + `regression/` 取得 **2,296 / 2,392（`95.99%`）** 通过率，额外修复 **+17 例** `v0.0.7` 既有失败用例。
+
+---
+
+## `v0.0.7`（2026-12-25）
 
 在 `v0.0.6` 基础上正式引入 **WASI 0.2（`wasm32-wasip2`）与 WebAssembly Component Model 网络组件栈**，全面补齐 **`wasm32-js` 全局/属性宿主互操作、浏览器流式加载、多栈并发 JSPI 与无文件系统 `std.unittest`**，同步落地 **CHIR / Sema / LLVM 23 / ZGC / `cjthread` 全链路性能优化**，并完成 **编译器/运行时/标准库 25+ 项上游修复与 `cjcj-tools` 7 周集中回移**。
 
@@ -112,9 +137,9 @@
 
 ## 演进路线展望
 
-面向 `v0.0.8` 及后续版本，研发重点将围绕以下方向持续推进：
+面向 `v0.0.9` 及后续版本，研发重点将围绕以下方向持续推进：
 
-1. **WebAssembly 向 WASI 0.3 与低开销生成演进**：跟进 WASI 0.3 原生 `stream` / `future` 异步接口与服务端 HTTP 组件世界，推进 `--wasm-stack-switching` 编译器全自动纤程栈克隆稳定化以及叶子函数阴影根栈帧省略。
-2. **编译器、标准库与代码生成深度优化**：继续挖掘前端词法/语义与增量编译吞吐、循环边界检查消除、位操作内建降级、标准库热路径去 FFI 化以及跨模块 ThinLTO 优化收益。
-3. **Local Mode 成熟化**：进一步打磨复杂泛型、异步与工具链（`cjfmt` / `LSPServer`）的模态协同体验。
-4. **工程质量与上游同步**：依托 `gc_opt_differential` 持续扩大差分模糊测试覆盖面，保持与上游仓颉语言特性、标准库及 LLVM 23+ 安全修复的同步。
+1. **纯仓颉自举运行时（`cjcj-runtime`）全量切换**：在现有 7 个纯仓颉包与 Wasm32 `rt_wasm` 默认启用的基础上，继续推进 `rt_zgc`、`rt_sched` 与安全区（saferegion）同步原语的原生平台全量切换，并扩展至 macOS、Windows 与 ARM64 目标。
+2. **WASI 0.3 服务端组件与纯仓颉 `rt_wasm` 热循环优化**：跟进 WASI 0.3 `wasi:http/incoming-handler` 服务端世界与引擎级组件栈切换，持续优化 `rt_wasm` 标记-清除热路径与浏览器端增量 `.cjo` 缓存。
+3. **定向性能打磨与代码生成优化**：补齐长文本 `String` 子串搜索 SIMD 快路径与环形引用分配屏障优化，继续深化泛型枚举/元组拆箱与跨模块 ThinLTO 去虚化。
+4. **Local Mode 与上游同步**：持续完善复杂泛型与工具链（`cjfmt` / `LSPServer`）的模态协同，扩大 `gc_opt_differential` 与 HLT 自动化回归覆盖面。

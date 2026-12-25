@@ -2,7 +2,7 @@
 
 `cjdb(Cangjie Debug)` 是一款基于 `lldb` 开发的仓颉程序命令行调试工具，为仓颉开发者提供断点、单步、变量求值、多线程与 `cjthread` 协程调试能力。
 
-> **`cjcj` 工具链中的 `cjdb`（v0.0.7）**
+> **`cjcj` 工具链中的 `cjdb`（v0.0.8）**
 >
 > 在 `cjcj` SDK 中，`cjdb` 已随底层编译器全面升级至 **LLVM / LLDB 23.1.8**，并适配 LLVM 23 新版 `DbgRecord` 调试信息格式。此外，`cjcj` 在 Linux / macOS / Windows 全平台均随 SDK 内置了独立 Python 3.11 运行时与可重定位动态库路径（Linux 使用 `$ORIGIN/../lib` RPATH），无需宿主系统单独安装 Python 3.11 即可直接启动 `cjdb`。
 

@@ -694,6 +694,7 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 | aarch64-apple-darwin | x86_64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip2 / wasm32-unknown-wasip2 | WASI 0.2 工具链叠加层（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip3 / wasm32-unknown-wasip3 | WASI 0.3 工具链叠加层（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-js / wasm32-unknown-js | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 
 在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
@@ -870,6 +871,17 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 
 除以上可选 CPU 类型外，该选项还可以使用 `native` 作为当前 CPU 类型。编译器会尝试识别当前机器的 CPU 类型，并使用该 CPU 类型作为目标类型生成二进制文件。
 
+### `--target-features <features>`
+
+指定目标处理器架构的细粒度扩展指令集特性列表（无需配合 `--experimental`）。
+
+- 参数 `<features>` 由逗号分隔的 `+feature`（开启）或 `-feature`（关闭）项组成（例如 `+avx2,+bmi2,-avx512f` 或 Wasm 目标上的 `+simd128,+relaxed-simd`），不允许传入不含 `+`/`-` 前缀的裸名称。
+- 该选项可多次重复指定，编译器会按传入顺序将其与当前目标平台的默认指令集特性（如 Wasm 默认特性或 HwAsan 特性）合并，并统一透传至进程内 LLVM 代码生成、外部 `opt` / `llc`、LTO / ThinLTO `lld` 链接器以及增量编译缓存摘要。
+
+```shell
+cjc -O2 --target-features=+avx2,+fma main.cj -o app
+```
+
 ### `--toolchain <value>`, `-B <value>`, `-B<value>`
 
 指定编译工具链中，二进制文件存放的路径。
@@ -958,6 +970,13 @@ cjc --target=arch-os-env --sysroot /usr/sdk/arch-os-env hello.cj -o hello
 >
 > 交叉编译至 aarch64-linux-ohos 目标时，默认关闭反射信息，该选项不生效。
 
+### `--runtime-abi=[legacy-c|cangjie]`
+
+<sup>[frontend]</sup> 指定编译生成的代码调用仓颉底层运行时的调用约定模式（默认为 `legacy-c`）：
+
+- `legacy-c`（默认）：沿用传统的 C ABI 运行时入口（`CJ_MCC_*` / `CJ_MRT_*`）。
+- `cangjie`：对已迁移至纯仓颉自举运行时（`cjcj-runtime`）的无移动 GC 地址风险原语采用**直接仓颉调用约定**，包括将 `TypeInfo` 类型种类查询谓词降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，省略调用点 `gc.statepoint`）的直接调用，以及将休眠原语直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）；涉及对象地址跨安全点移动的 `Mutex` / `Monitor` / `Future` 操作仍保持原有运行时路径（详见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#纯仓颉自举运行时组件cjcj-runtime与直接仓颉-abi)）。
+
 ### `--runtime-config <name>=<value>`
 
 将运行时默认配置项直接嵌入生成的可执行二进制中，程序启动时通过 `CJ_MRT_CjRuntimeInitWithConfigV1` 加载生效（若运行环境同时设置了同名环境变量，运行时环境变量仍具有更高优先级）。
@@ -1042,11 +1061,15 @@ cjc --sanitize=address main.cj -o main --sanitize-set-rpath
 
 ## WebAssembly 目标选项
 
-以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi`、`wasm32-wasip2` 或 `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
+以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 或 `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
+
+### `--wasm-async`
+
+仅适用于 `--target=wasm32-wasip3` 目标（且在该目标下默认开启；在其他目标下指定该选项将报错）。启用 WebAssembly Component Model 原生异步 ABI 与基于 `waitable-set` 的异步运行时调度。
 
 ### `--wasm-threads`
 
-适用于 `wasm32-wasi` 与 `wasm32-js` 目标（WASI 0.2 组件目标 `wasm32-wasip2` 不支持该选项）。启用 WebAssembly Threads（原子指令 `+atomics` 与共享线性内存），并链接对应的多线程 Wasm 运行时。
+适用于 `wasm32-wasi` 与 `wasm32-js` 目标（组件目标 `wasm32-wasip2` 与 `wasm32-wasip3` 不支持该选项）。启用 WebAssembly Threads（原子指令 `+atomics` 与共享线性内存），并链接对应的多线程 Wasm 运行时。
 
 ### `--wasm-tail-call`
 
@@ -1074,15 +1097,15 @@ cjc --sanitize=address main.cj -o main --sanitize-set-rpath
 
 ### `--wasm-wit <path>`
 
-仅在编译 `--target=wasm32-wasip2` 且输出类型为可执行文件（`exe`）或动态组件（`dylib`）时生效。通过 `wasm-tools component embed` 将指定的 `.wit` 文件或 WIT 包目录嵌入生成的 WASI 0.2 组件（注意：最终 `-o` 输出文件路径不得位于该 WIT 目录内部）。
+仅在编译 `--target=wasm32-wasip2` 或 `--target=wasm32-wasip3` 且输出类型为可执行文件（`exe`）或动态组件（`dylib`）时生效。将指定的 `.wit` 文件或 WIT 包目录嵌入生成的 WASI 0.2 / 0.3 组件（注意：最终 `-o` 输出文件路径不得位于该 WIT 目录内部）。
 
 ### `--wasm-world <name>`
 
-仅在编译 `--target=wasm32-wasip2`（`exe` 或 `dylib`）时生效，且必须与 `--wasm-wit` 同时指定。用于从 `--wasm-wit` 传入的 WIT 定义中选择要嵌入的 `world` 名称。
+仅在编译 `--target=wasm32-wasip2` 或 `--target=wasm32-wasip3`（`exe` 或 `dylib`）时生效，且必须与 `--wasm-wit` 同时指定。用于从 `--wasm-wit` 传入的 WIT 定义中选择要嵌入的 `world` 名称。
 
 ### `--wasm-adapter <file>`
 
-仅在编译 `--target=wasm32-wasip2`（`exe` 或 `dylib`）时生效。覆盖组件编码阶段（`wasm-tools component new --adapt`）默认使用的 WASI Preview 1 适配器模块路径（未指定时默认使用 sysroot 中的 `wasi_snapshot_preview1.command.wasm` 或 `wasi_snapshot_preview1.reactor.wasm`）。
+仅在编译 `--target=wasm32-wasip2` 或 `--target=wasm32-wasip3`（`exe` 或 `dylib`）时生效。覆盖组件编码阶段默认使用的 WASI Preview 1 适配器模块路径（未指定时默认使用 sysroot 中的 `wasi_snapshot_preview1.command.wasm` 或 `wasi_snapshot_preview1.reactor.wasm`）。
 
 ### `--wasm-js-asset <file>`
 
@@ -2109,7 +2132,15 @@ It is resumed, a = 9
 
 > **注意：**
 >
-> 该选项仅能用于编译仓颉标准库 core 包，不能用于编译其他仓颉代码的场景。
+> 该选项仅能用于编译仓颉标准库 core 包，不能用于编译其他仓颉代码的场景；如需编写不依赖标准库与运行时的裸机代码，请改用下方的 `--freestanding`。
+
+### `--freestanding`
+
+<sup>[frontend]</sup> 以独立裸机（Freestanding）模式编译代码，自动隐含 `--no-prelude` 与 `--disable-reflection`，无需目标平台预编译 `std.core.cjo` 或 `libcangjie-runtime`。
+
+- 编译器在内存中直接合成最小零运行时基础类型与内建（`CType`、`CPointer<T>`、`CFunc<T>`、`VArray<T, $N>`、`CString`、基础标量、`sizeOf`/`alignOf`/`zeroValue` 以及裸指针 C11 原子、内存栅栏与 `volatile` 操作内建）；
+- `@C` 全局函数直接按未修饰 C ABI 符号名产出，不附加 `gc "cangjie"` 或转换包装桩，检查算术溢出与越界陷阱直接降级为 `@llvm.trap`；
+- 链接阶段自动省略 `cjstart.o`、`libcangjie-runtime`、`libcangjie-thread`、`-lstdc++`/`-lc++` 与 `std.*` 归档（详见 [仓颉-C 互操作](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作)）。
 
 ### 打印 AST
 

@@ -782,6 +782,87 @@ main() {
 
 另外，在编译 C 代码时，请打开 `-fstack-protector-all/-fstack-protector-strong` 栈保护选项，仓颉侧代码默认拥有溢出检查与栈保护功能。在引入 C 代码后，需要同步保证 unsafe 块中的溢出的安全性。
 
+## 内联汇编（`asm!` 与 `global_asm!`）
+
+面向底层运行时、系统调用封装与特定架构指令序列，仓颉在 `x86_64` 与 `aarch64` 目标上提供 Rust 风格的内联汇编表达式 `asm!(...)` 与顶层汇编声明 `global_asm!(...)`。`asm` 与 `global_asm` 按调用语法上下文识别，不占用普通标识符关键字（既有代码中名为 `asm` 或 `global_asm` 的变量与函数保持兼容）。
+
+### 模板、操作数与选项
+
+`asm!(...)` 支持单行或多行汇编模板字符串（支持位置占位符 `{0}`、具名占位符 `{acc}` 以及架构寄存器修饰符，默认使用 Intel / ARM 标准语法，可通过 `att_syntax` 切换 AT&T 语法），支持以下操作数与属性子句：
+
+| 子句 | 语法示例 | 说明 |
+|---|---|---|
+| 输入寄存器 | `in(reg) expr`、`rhs = in("rcx") expr` | 将标量值、裸指针或 C 函数指针加载到通用寄存器类（如 `reg`）或显式物理寄存器。 |
+| 输出寄存器 | `out(reg) dst`、`out("rax") _` | 将指令输出写回可变左值，或使用 `_` 声明寄存器被改写（clobber）而丢弃结果。 |
+| 延迟输出 | `lateout(reg) dst` | 编译器可将该输出寄存器与某个输入寄存器分配到同一物理寄存器（要求汇编在读完所有输入后才写入该输出）。 |
+| 读写寄存器 | `inout(reg) acc`、`inout(reg) src => dst`、`inlateout(reg) acc` | 同一寄存器承载输入与输出；支持通过 `inExpr => outLvalue`（或 `=> _`）分离输入表达式与输出目标。 |
+| 编译期常量与符号 | `const 42`、`sym helperFn` | 将编译期整数常量或函数/静态符号直接嵌入汇编模板。 |
+| 调用约定破坏声明 | `clobber_abi("C")`、`clobber_abi("system")` | 声明汇编块按指定调用约定改写调用者保存寄存器。 |
+| 行为与方言选项 | `options(...)` | 支持 `pure`、`nomem`、`readonly`、`preserves_flags`、`nostack`、`noreturn` 与 `att_syntax`。 |
+
+顶层 `global_asm!("...")` 直接在包顶层向当前编译模块追加目标汇编代码，可与 `@When[arch == "x86_64"]` / `@When[arch == "aarch64"]` 条件编译组合使用。
+
+### ZGC 与运行时安全规则
+
+由于 [分代并发 ZGC](../concurrency/zgc_runtime.md) 会在安全点与并发阶段移动托管堆对象并依赖精确栈图追踪根引用，编译器对内联汇编实施以下强制静态约束：
+
+1. **必须置于 `unsafe` 上下文**：函数体内的 `asm!(...)` 必须包裹在 `unsafe { ... }` 块中，否则触发编译错误。
+2. **禁止传入或传出托管 GC 引用**：寄存器操作数**仅允许原始标量类型（整数、浮点数、`Bool`）、`CPointer<T>` 与 `CFunc<...>`**。任何托管引用类型（`class`、`Array<T>`、`String`、`interface`、闭包等）作为 `asm!` 操作数均会在语义检查阶段被直接拒绝，防止硬件寄存器持有未经屏障与栈图追踪的托管对象地址。
+3. **不包裹 `gc.statepoint`**：LLVM 状态点改写 Pass（`CJRewriteStatepoint`）跳过内联汇编调用点，绝不将 `asm!` 包裹进安全点状态点；`asm!` 可与 `@NoHeapAlloc`、`@NoStackGrow`、`@NoWriteBarrierRec` 及 `--freestanding` 协同使用。
+
+### 内联汇编示例
+
+```cangjie
+@When[arch == "x86_64"]
+global_asm!(
+    ".globl cj_demo_add64",
+    "cj_demo_add64:",
+    "  leaq (%rdi, %rsi), %rax",
+    "  retq"
+)
+
+@When[arch == "x86_64"]
+func atomicAddRelaxed(slot: CPointer<Int64>, delta: Int64): Int64 {
+    var prev: Int64 = delta
+    unsafe {
+        asm!(
+            "lock xadd {val}, [{ptr}]",
+            ptr = in(reg) slot,
+            val = inout(reg) prev,
+            options(nostack)
+        )
+    }
+    return prev
+}
+```
+
+## 裸机与无运行时编译（`--freestanding`）及裸指针原子操作
+
+在编写操作系统内核模块、嵌入式固件或自举运行时底层包（如 `cjcj-runtime` 的 `rt_mem` / `rt_obj` / `rt_wasm`）时，可通过 [`--freestanding`](../Appendix/compile_options.md#--freestanding) 编译不依赖宿主 `std.core` 二进制与 `libcangjie-runtime` 的独立目标文件、静态库或可执行文件：
+
+- **内存合成最小零运行时核心面**：`--freestanding` 自动隐含 `--no-prelude` 与 `--disable-reflection`，无需宿主 SDK 预置目标平台的 `std.core.cjo`。编译器在内存中直接合成零运行时依赖的基础类型与内建原语：`CType`、`CPointer<T>`、`CFunc<T>`、`VArray<T, $N>`、`CString`、基础标量类型、`sizeOf<T>()`、`alignOf<T>()`、`zeroValue<T>()`，以及 19 个遵循 C11 内存序的裸指针原子、栅栏与 `volatile` 访问内建（`ptrAtomicLoad`、`ptrAtomicStore`、`ptrAtomicSwap`、`ptrAtomicCas`、`ptrAtomicCasWeak`、`ptrAtomicFetchAdd` / `Sub` / `And` / `Or` / `Xor`、`atomicFence`、`compilerFence`、`ptrVolatileRead`、`ptrVolatileWrite`、`ptrReadAligned`、`ptrWriteAligned`、`ptrFromAddr`）。
+- **纯净 C ABI 符号与零运行时链接**：`@C` 全局函数直接按未修饰的 C 符号名产出，不附加 `gc "cangjie"` 属性，也不生成 `$real` / `cjstub` / `c2cj` 包装桩、包初始化器、`TypeInfo` 反射表或 Wasm 阴影根表；所有泛型声明在任意优化级别下均完成单态化并裁剪未实例化模板，算术溢出与边界检查陷阱直接降级为 `@llvm.trap`；链接阶段自动省略 `cjstart.o`、`libcangjie-runtime`、`libcangjie-thread`、`-lstdc++`/`-lc++` 与 `std.*` 归档，允许使用 `@C func _start()` 或 `@C func main()` 作为裸机入口。
+
+```cangjie
+// freestanding_sum.cj
+package bare
+
+@C
+public func sumBuffer(buf: CPointer<UInt64>, count: Int64): UInt64 {
+    var acc: UInt64 = 0
+    var i: Int64 = 0
+    while (i < count) {
+        acc += unsafe { (buf + i).read() }
+        i += 1
+    }
+    return acc
+}
+```
+
+```shell
+cjc --freestanding -O2 --output-type=staticlib freestanding_sum.cj -o libbare.a
+```
+
 ## 编译选项
 
 使用 C 互操作通常需要手动链接 C 的库，仓颉编译器提供了相应的编译选项。

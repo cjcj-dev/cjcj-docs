@@ -6,7 +6,7 @@
 >
 > Local Mode 通过 `--experimental --enable-local-mode` 开启，适用于除 OpenHarmony（OHOS）与 Wasm32 之外的原生目标（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及 Android / iOS 原生目标）。
 >
-> 以下目标与编译选项组合会由编译器显式拒绝：`--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir`，以及 OpenHarmony（`*-ohos`）与 Wasm32（`wasm32-wasi` / `wasm32-wasip2` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）目标。
+> 以下目标与编译选项组合会由编译器显式拒绝：`--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir`，以及 OpenHarmony（`*-ohos`）与 Wasm32（`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）目标。
 
 ---
 

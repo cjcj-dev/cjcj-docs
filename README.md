@@ -1,6 +1,6 @@
 # cjcj 文档 (`cjcj-docs`)
 
-本仓库是 **[cjcj](https://github.com/cjcj-dev/cjcj)** 项目的文档站点源码，基于 [mdBook](https://rust-lang.github.io/mdBook/) 构建。`cjcj` 是仓颉编程语言的快速、兼容的自举实现，采用纯仓颉编写的编译器前端、LLVM 23 代码生成后端与分代并发 ZGC 运行时。本文档站点包含**开发指南**、**API 参考手册**与**工具指南**三册核心内容及统一门户首页。
+本仓库是 **[cjcj](https://github.com/cjcj-dev/cjcj)** 项目的文档站点源码，基于 [mdBook](https://rust-lang.github.io/mdBook/) 构建。`cjcj` 是仓颉编程语言的自举实现，包含纯仓颉编写的编译器前端、LLVM 23 代码生成后端、分代并发 ZGC 与纯仓颉自举运行时（`cjcj-runtime`）。本文档站点包含**开发指南**、**API 参考手册**与**工具指南**三册核心内容及统一门户首页。
 
 ## 三册文档架构
 
@@ -8,9 +8,10 @@
 portal/index.html             统一中文门户首页（部署至 site/index.html）
 theme/                        跨册共享样式与顶部手册切换导航栏（custom.css / book-switcher.{css,js}）
 scripts/build-all.sh          一键构建全部三册 mdBook 与门户至 ./site/
+scripts/check-links.py        校验构建后站点的全部内部链接与 #fragment 锚点
 .github/workflows/deploy.yml  GitHub Actions 构建并发布到 EdgeOne Makers
 books/
-  guide/                      【手册 1】cjcj 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC、LLVM 23、Wasm32、交叉编译与变更日志）
+  guide/                      【手册 1】cjcj 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC 与自举运行时、LLVM 23、内联汇编与 freestanding、Wasm32/WASI 0.3/浏览器编译器 SDK、交叉编译与变更日志）
   api/                        【手册 2】cjcj API 参考手册（std 40 包 + stdx 31 包完整中文 API 文档，共 420 章节）
   tools/                      【手册 3】cjcj 工具指南（cjpm、cjdb (LLDB 23)、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等 13 章节）
 LICENSE                       CC BY 4.0 许可协议（源自上游仓颉文档）
@@ -28,8 +29,8 @@ NOTICE.md                     上游署名与衍生说明
 安装 [mdBook](https://github.com/rust-lang/mdBook/releases)（推荐 `v0.5.4`）后，在仓库根目录执行：
 
 ```bash
-# 构建完整三册站点与门户首页至 ./site/ 并启动本地预览（http://localhost:8000）
-bash scripts/build-all.sh && python3 -m http.server -d site 8000
+# 构建完整三册站点与门户首页至 ./site/，校验全部内部链接与锚点，并启动本地预览（http://localhost:8000）
+bash scripts/build-all.sh && python3 scripts/check-links.py site && python3 -m http.server -d site 8000
 ```
 
 如需单独热重载预览某一册手册，也可直接运行：
