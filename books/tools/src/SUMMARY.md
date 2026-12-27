@@ -5,6 +5,8 @@
     - [调试工具](cmd-tools/cjdb_manual.md)
     - [格式化工具](cmd-tools/cjfmt_manual.md)
     - [静态检查工具](cmd-tools/cjlint_manual.md)
+    - [头文件生成工具](cmd-tools/cjhead_manual.md)
+    - [包兼容性检查工具](cmd-tools/cjcompat_manual.md)
     - [覆盖率统计工具](cmd-tools/cjcov_manual.md)
     - [性能分析工具](cmd-tools/cjprof_manual.md)
     - [HLE 工具](cmd-tools/HLE_manual.md)

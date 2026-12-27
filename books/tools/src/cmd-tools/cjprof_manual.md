@@ -27,6 +27,10 @@ The supported commands are:
   report    Read profile data file (created by cjprof record) and display the profile
 ```
 
+## 输出语言
+
+`cjprof` 支持全局选项 `--lang=<auto|zh|en>`（或 `--lang <auto|zh|en>`），应放在子命令之前，例如 `cjprof --lang=zh report -i cjprof.data`。`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 检测，Windows 使用 UI 语言作为后备，最后回退到英文。语言设置只影响终端帮助、采样状态和报告标签；导出的数据格式不因语言改变。`--` 后的内容透传给被采样程序。
+
 > **注意：**
 >
 > 由于 `cjprof record` 依赖系统的 `perf` 权限，因此使用需要满足以下两个条件之一：

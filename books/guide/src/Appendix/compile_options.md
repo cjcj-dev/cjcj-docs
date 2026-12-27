@@ -251,6 +251,22 @@ Hello World
 - `noColor` 错误信息默认格式输出（无颜色）
 - `json` 错误信息`json`格式输出
 
+### `--lang <auto|zh|en>` <sup>[frontend]</sup>
+
+选择终端诊断、帮助与状态标签的语言。选项参数可以用空格或等号分隔：
+
+```shell
+cjc --lang=zh --help
+cjc --lang=en main.cj
+cjc --lang=auto main.cj
+```
+
+显式的 `--lang` 优先于环境变量。`auto` 模式按以下顺序选择语言：`CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`；环境变量值以 `zh` 或 `zh_*` 开头时选择中文，以 `en` 或 `en_*` 开头时选择英文。Windows 上没有可用的上述值时使用 Windows UI 语言；仍无法判断时使用英文。
+
+该选项只本地化终端面向用户的标签和文本。`--diagnostic-format=json` 的字段名、枚举值以及 `severity` 值保持稳定，不随语言改变，便于脚本和编辑器解析。
+
+命令行中的 `--` 是选项终止符。它后面的内容不再解析为 `cjc` 选项，而按输入文件或透传参数处理；例如 `cjc --lang=zh -- program.cj` 中的 `program.cj` 位于终止符之后。
+
 ### `--verbose`, `-V` <sup>[frontend]</sup>
 
 `cjc` 会打印出编译器版本信息、工具链依赖的相关信息以及编译过程中执行的命令。

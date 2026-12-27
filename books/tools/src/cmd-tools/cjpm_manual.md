@@ -10,6 +10,21 @@
 > - **WebAssembly (`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`) 工程**：安装对应宿主平台的 `*-wasm` SDK（或叠加 WASI 0.2 / 0.3 工具链层）后，可通过 `cjpm build --target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 或 `--target=wasm32-js` 交叉构建 Wasm 产物，并在 `cjpm.toml` 的 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-0.0.8-wasm.zip` 扩展库，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
 > - **原生目标 Local Mode**：在非 Wasm、非 OHOS 原生目标上，可在 `cjpm.toml` 的 `compile-option` 中传入 `--experimental --enable-local-mode`（如需启用面向库接口的条件编译开关，配合传入 `--cfg "local_mode_api=on"`），详见 [局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)。
 
+## 输出语言
+
+`cjpm` 支持 `--lang=<auto|zh|en>`（或 `--lang <auto|zh|en>`），例如 `cjpm --lang=zh build`。显式参数优先于环境变量；`auto` 依次检查 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`，Windows 再使用 UI 语言，无法判断时使用英文。该设置只影响终端帮助、日志和诊断文本，JSON 等机器可读输出的字段名、枚举值与 `severity` 保持稳定。`--` 后的参数不再按 `cjpm` 选项解析。
+
+## v0.0.8 编译目标与选项
+
+`cjpm build` 和 `cjpm test` 将 `--target` 与包配置中的 `compile-option` 传递给 `cjc`。除 `wasm32-wasi` 外，v0.0.8 支持 `wasm32-wasip2`（WASI 0.2 组件）和 `wasm32-wasip3`（WASI 0.3 异步组件）：
+
+```shell
+cjpm build --target=wasm32-wasip2
+cjpm build --target=wasm32-wasip3
+```
+
+需要传递新编译选项时，将其写入入口模块适用的 `compile-option` 或 `override-compile-option`，例如 `--freestanding`、`--runtime-abi=cangjie`、`--target-features=<features>`、`--wasm-async`、`--wasm-wit=<path>` 与 `--wasm-world=<name>`。WASI 0.2/0.3 组件还需要对应的 WASI 工具链叠加层；选项约束以 [`cjc` 编译选项](../../guide/Appendix/compile_options.html)为准。
+
 ## 使用说明
 
 执行 `cjpm -h` 命令，查阅项目管理工具的使用说明，如下所示。

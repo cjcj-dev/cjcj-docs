@@ -4,10 +4,16 @@
 
 ## `cjcj` 工具链说明
 
-`cjcj` SDK 随包分发纯仓颉自举 `cjc` 编译器及完整工具集，涵盖 `cjpm`、`cjdb`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`hle`、`LSPServer`、`chir-dis`、`cjtrace-recover`、`cjbind` 与 `cjcompat`。`cjcj` 工具链的核心实现特性如下：
+`cjcj` SDK 随包分发纯仓颉自举 `cjc` 编译器及完整工具集，涵盖 `cjpm`、`cjdb`、`cjfmt`、`cjlint`、`cjhead`、`cjcov`、`cjprof`、`hle`、`LSPServer`、`chir-dis`、`cjtrace-recover`、`cjbind` 与 `cjcompat`。`cjcj` 工具链的核心实现特性如下：
 
 - **`cjdb` 基于 LLDB 23 并内置 Python 3.11**：升级至 LLVM / LLDB 23.1.8，随 SDK 打包独立 Python 3.11 运行时并配置可重定位 RPATH（Linux 使用 `$ORIGIN/../lib`），无需依赖宿主系统的 Python 3.11。
 - **默认使用 LLD 链接器并移除 `libboundscheck` 依赖**：`cjc` 与 `cjpm` 默认采用 LLD 链接，运行时不再依赖外部 `libboundscheck`。
 - **Wasm32 与 Local Mode 支持**：`cjpm` 支持通过 `--target=wasm32-wasi`、`--target=wasm32-wasip2`（WASI 0.2 组件）、`--target=wasm32-wasip3`（WASI 0.3 异步组件）与 `--target=wasm32-js` 搭配 `cjcj-stdx-0.0.8-wasm.zip` 构建 WebAssembly 工程（见 [WebAssembly (Wasm32) 开发指南](../guide/compile_and_build/wasm32.html)），原生目标支持传入 `--experimental --enable-local-mode` 与 `--cfg "local_mode_api=on"`（见 [局部内存管理（Local Mode）](../guide/local_mode/local_mode.html)）。
 - **随包集成 `cjbind`（`v0.4.0`）与 `cjcompat`**：包含 C 头文件到仓颉 FFI 绑定生成工具 `cjbind` 与包兼容性检查工具 `cjcompat`。
 - **`cjc` 扩展选项**：支持 `--time-trace`、`--target-cpu`、`--target-features`、`--freestanding`、`--runtime-abi=cangjie`、`--enable-local-mode`、`--target=wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`、`--wasm-*` 及 `CJCJ_VERIFY_IR=1` 等选项，详见 [LLVM 23 后端与编译优化](../guide/compile_and_build/llvm23_opt.html)。
+
+## 工具链输出语言
+
+支持命令行参数的工具使用 `--lang=<auto|zh|en>`（也可写作 `--lang <auto|zh|en>`）选择终端语言，例如 `cjpm --lang=zh build`、`cjfmt --lang=en -f main.cj`。显式参数优先于环境变量；`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 的顺序检测 `zh` 或 `en`，Windows 再使用 UI 语言，无法判断时回退到英文。
+
+语言设置只影响终端标签、帮助和诊断文本。JSON、CSV、XML、LSP 消息等机器可读协议的字段名和枚举值保持稳定，其中诊断的 `severity` 不翻译。`--` 结束选项解析，后续参数作为输入或透传参数处理。

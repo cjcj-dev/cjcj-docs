@@ -55,7 +55,10 @@
 | `-b`            | 指定 cjbind 二进制的路径                              | 可选参数 | 只给 C 语言生成仓颉 bindings 时使用 |
 | `--clang-args`  | 会被直接传递给 clang 的参数                              | 可选参数 | 只给 C 语言生成仓颉 bindings 时使用 |
 | `--no-detect-include-path`  | 禁用自动 include 路径检测                              | 可选参数 | 只给 C 语言生成仓颉 bindings 时使用 |
+| `--lang=<auto|zh|en>` | 选择终端帮助和诊断语言                         | 可选参数 | `auto` 使用环境变量自动检测 |
 | `--help`        | 帮助选项                                   | 可选参数 | NA |
+
+`--lang=<auto|zh|en>` 也可写作 `--lang <auto|zh|en>`。`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 检测，Windows 使用 UI 语言作为后备，最后回退到英文。该选项只影响终端文本，生成的 `.cj` 和 JSON 文件格式保持稳定。`--` 终止选项解析，后续参数作为输入或透传参数处理。
 
 ### 命令行
 

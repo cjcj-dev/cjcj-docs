@@ -22,7 +22,11 @@ Use symbol mapping files to recover obfuscated exception stacktrace. The support
     -m <file,...>   path to the symbol mapping files
     -h              display this help and exit
     -v              print version of cjtrace-recover
+    --lang=<auto|zh|en>
+                    select terminal language
 ```
+
+`cjtrace-recover` 的 `--lang=<auto|zh|en>` 也可写作 `--lang <auto|zh|en>`。`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 检测，Windows 使用 UI 语言作为后备，最后回退到英文。语言设置只影响帮助、错误和状态文本，不改变还原后的堆栈格式。`--` 后的参数按输入参数处理。
 
 开发者可以通过 `-f` 选项指定异常堆栈信息保存的文件，通过 `-m` 选项指定符号映射文件，`cjtrace-recover` 会根据符号映射文件中的映射关系还原异常堆栈信息中的符号名和路径名，并将还原后的异常堆栈信息通过标准输出（`stdout`）输出。
 

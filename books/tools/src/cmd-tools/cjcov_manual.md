@@ -30,7 +30,12 @@ Options:
                                 The cangjie source files starts with EXCLUDE will not be showed in coverage reports.
   -i INCLUDE, --include=INCLUDE
                                 The cangjie source files starts with INCLUDE will be showed in coverage reports.
+  --lang=LANG                   Select terminal language: auto, zh, or en.
 ```
+
+## 输出语言
+
+`cjcov` 支持 `--lang=<auto|zh|en>`，也支持空格形式 `--lang <auto|zh|en>`。`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 检测语言，在 Windows 上使用 UI 语言作为后备，最后回退到英文。该选项只影响终端文本；HTML、XML、JSON 和 CSV 报告的结构化字段保持稳定。`--` 后的参数按输入参数处理。
 
 基本的命令使用方法如下所示，`cjcov` 为主程序名称，`--version` 表示为显示 `cjcov` 的版本号。部分配置项支持长短选项两种写法，效果相同，具体可以使用 `cjcov --help` 命令参考用法。
 
