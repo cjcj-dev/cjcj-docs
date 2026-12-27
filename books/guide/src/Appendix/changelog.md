@@ -4,17 +4,16 @@
 
 ---
 
-## `v0.0.8`（2026-12-26 · 当前最新正式版）
+## `v0.0.8`（2026-12-27 · 当前最新正式版）
 
-在 `v0.0.7` 基础上落地**纯仓颉自举运行时（`cjcj-runtime`）默认切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **Rust 风格 `asm!` / `global_asm!` 内联汇编、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
+在 `v0.0.7` 基础上完成**全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **Rust 风格 `asm!` / `global_asm!` 内联汇编、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
 
 - **中/英双语诊断与命令行国际化**：`cjc` 全量覆盖 1,064 条诊断与 221 项 `--help` 选项；全套 10 个工具与 LSP 支持 `locale` 的自动/手动切换。
 - **工具链与主仓 v0.0.8 语法/目标全面对齐**：`lsp`、`cjlint`、`cjfmt`、`cjpm`、`cjhead`、`cjcompat` 支持内联汇编、`@RuntimeFn`、WASI 0.2/0.3 组件目标与新编译选项。
 
-- **纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI**：
-  - **Wasm32 默认纯仓颉堆（`CJW_SELFHOST_HEAP=ON`）**：`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 与 `wasm32-js` 四个单线程目标默认切换至由 `cjc --freestanding -O2` 编译的纯仓颉 `rt_wasm` 标记-清除堆，原生定义 `CJ_MCC_New*`、`CJ_MCC_OnFinalizerCreated`、`cjw_collect`、`cjw_arena_bytes` 与 `cjw_tlab_return`，完整对齐 `CJ_WASM_GOGC`、`cjw_gc_set_hook`、`CJ_WASM_GC_VERIFY=1..3` 与 `CJ_WASM_HEAP_REDZONE=1`（保留 `-DCJW_SELFHOST_HEAP=OFF` C 堆开关及多线程自动回退）。
-  - **原生 `libcangjie-runtime` 纯仓颉包合入（`CJCJ_SELFHOST_RUNTIME=ON`）**：Linux `x86_64` 默认通过 `cjc --freestanding -O2` 将 `cjcj-runtime` 中的 `rt_asm`、`rt_sys`、`rt_mem`、`rt_obj`、`rt_loader`、`rt_sync`、`rt_eh` 共 7 个纯仓颉包合入 `libcangjie-runtime.{so,a}`，直接导出 88 个纯仓颉 ABI 符号与对应的 `modules/*.cjo` 接口文件，并通过零指令开销 ELF `--defsym` 别名保持 `CJ_MCC_*` / `MCC_*` 兼容。
-  - **`--runtime-abi=cangjie` 直接调用约定**：支持将 `TypeInfo` 类型种类谓词查询直接降级为对 `rt_obj`（标记 `gc-leaf-function`，省略调用方 `gc.statepoint`）的仓颉调用约定调用，并将协程休眠直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）。
+- **全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI**：
+  - **100% 零 C/C++ 全目标纯仓颉运行时**：独立仓库 [`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime) 以 14 个纯仓颉 `--freestanding` 分层包（L0 `rt_asm` / `rt_sys` → L1 `rt_mem` / `rt_obj` / `rt_sync` → L2 `rt_zgc` / `rt_zgc_cycle` / `rt_eh` → L3 `rt_loader` / `rt_sched` / `rt_aio` → L4 `rt_api` / `rt_trace` / `rt_wasm`，0 `.c`/`.cpp`/`.h`/`.hpp` 源码，0 C++ 修饰符号 `_Z*`）全面替代旧 C++ 运行时，覆盖全部 5 个宿主平台（`linux-x64`、`linux-aarch64`、`darwin-arm64`、`darwin-x64`、`windows-x64`）、移动端交叉目标（`android-aarch64`、`ohos-aarch64`/`x86_64`、`ios-aarch64`/`simulator`）与全部 Wasm32 单/多线程目标（`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3`、`wasm32-js`）；`cangjie-runtime` 仓库现仅提供标准库 `stdlib/` 源码。
+  - **零 C++ 自举与直接仓颉 ABI（`--runtime-abi=cangjie`）**：由 `v0.0.7` seed 自举编译 `v0.0.8` 编译器后，直接以 `v0.0.8 cjc --freestanding` 全量编译纯仓颉运行时（ELF / Mach-O / PE 原生动态与静态库，导出纯仓颉 ABI 符号及对应 `modules/*.cjo` 接口文件）；支持将 `TypeInfo` 类型种类查询与 `rt_sync.syncSleepNanos` 等热路径直接降级为标记 `gc-leaf-function` 的原生仓颉调用约定。
 - **浏览器端双模式 Wasm 编译器 SDK 与全自动多栈 JSPI**：
   - **`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`**：纯 ESM 零 Node 依赖的 `cjc-browser-sdk.mjs`（附 `cjc-browser-sdk.d.ts` 与交互式 `playground.html`），支持 `WebAssembly.compileStreaming` 流式加载、带 SHA-256 清单校验的 `VirtualFileSystem`（预载 84 个 `wasm32_js_cjnative` 标准库 `.cjo`/`.a` 资产）与 Web Worker 超时沙箱执行（`compileAndRun`）。
   - **`fast` + `llvm` 双模式 100% 浏览器内编译**：同时内置单模块 `cjc-compiler.wasm`（`fast` `wasmemit` 直出 Wasm）以及 `lltext` → `llvm-wasm-backend.wasm`（Emscripten 编译的单目标 WebAssembly LLVM 23 `-O0`..`-O3`/`-Os`/`-Oz` + 全部 46 个仓颉专用 Pass + 内存 `wasm-ld` `lld::wasm::link`），无需任何服务端进程即可在浏览器内编译并运行包含 `std.collection.HashMap`、`std.sort` 与 `@JSExport` 的完整仓颉程序；内置 `detectFeatures()` / `resolveFlags('all')` 自动探测并支持 `--wasm-jspi`、`--experimental --wasm-stack-switching`、`--wasm-wide-arithmetic`、`--wasm-fp16`、`--wasm-tail-call`、`--wasm-relaxed-simd` 与 `--wasm-threads`。

@@ -991,7 +991,7 @@ cjc --target=arch-os-env --sysroot /usr/sdk/arch-os-env hello.cj -o hello
 <sup>[frontend]</sup> 指定编译生成的代码调用仓颉底层运行时的调用约定模式（默认为 `legacy-c`）：
 
 - `legacy-c`（默认）：沿用传统的 C ABI 运行时入口（`CJ_MCC_*` / `CJ_MRT_*`）。
-- `cangjie`：对已迁移至纯仓颉自举运行时（`cjcj-runtime`）的无移动 GC 地址风险原语采用**直接仓颉调用约定**，包括将 `TypeInfo` 类型种类查询谓词降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，省略调用点 `gc.statepoint`）的直接调用，以及将休眠原语直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）；涉及对象地址跨安全点移动的 `Mutex` / `Monitor` / `Future` 操作仍保持原有运行时路径（详见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#纯仓颉自举运行时组件cjcj-runtime与直接仓颉-abi)）。
+- `cangjie`：对已迁移至纯仓颉自举运行时（`cjcj-runtime`）的无移动 GC 地址风险原语采用**直接仓颉调用约定**，包括将 `TypeInfo` 类型种类查询谓词降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，省略调用点 `gc.statepoint`）的直接调用，以及将休眠原语直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）；涉及对象地址跨安全点移动的 `Mutex` / `Monitor` / `Future` 操作仍保持原有运行时路径（详见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#纯仓颉自举运行时cjcj-runtime与直接仓颉-abi)）。
 
 ### `--runtime-config <name>=<value>`
 

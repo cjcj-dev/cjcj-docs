@@ -21,13 +21,13 @@
 
 ---
 
-## 纯仓颉自举运行时组件（`cjcj-runtime`）与直接仓颉 ABI
+## 纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI
 
-自 `v0.0.8` 起，`cjcj` 将原本由 C/C++ 实现的运行时子系统分层迁移至纯仓颉编写的 **[`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime)** 包体系，并在构建期通过 [`--freestanding`](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作) 模式直接合入标准运行时库（Wasm32 平台的默认纯仓颉 `rt_wasm` 堆详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-垃圾回收自举纯仓颉堆与运行时改进)）：
+自 `v0.0.8` 起，`cjcj` 在全部目标平台上以纯仓颉编写的独立运行时仓库 **[`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime)** 全面替代旧 C++ 运行时，构建期通过 [`--freestanding`](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作) 模式直接编译产出各平台原生动态库/静态库与 Wasm32 运行时（Wasm32 `rt_wasm` 堆详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-垃圾回收自举纯仓颉堆与运行时改进)）：
 
-- **原生 `libcangjie-runtime` 纯仓颉包合入（`CJCJ_SELFHOST_RUNTIME=ON`）**：在 Linux `x86_64` 原生构建中默认开启 `CJCJ_SELFHOST_RUNTIME=ON`（配合 `CJCJ_SELFHOST_EXTENDED_PACKAGES=AUTO|ON|OFF`，可通过 `-DCJCJ_SELFHOST_RUNTIME=OFF` 切回纯 C++ 对照构建），以 `cjc --freestanding -O2` 编译 `rt_asm`（含 `<300` 行架构汇编）、`rt_sys`、`rt_mem`、`rt_obj`、`rt_loader`、`rt_sync` 与 `rt_eh` 共 7 个纯仓颉运行时包，直接从 `libcangjie-runtime.{so,a}` 导出 88 个纯仓颉 ABI 符号（`_CN6rt_obj*`、`_CN7rt_sync*`、`_CN9rt_loader*`、`_CN5rt_eh*` 及轻量包生命周期桩）并随 SDK 产出对应的 `modules/*.cjo` 接口文件。对尚未切换调用约定的 C++ 与存量二进制调用方，链接阶段通过零指令开销的 ELF `--defsym` 符号别名（`CJ_MCC_*` / `MCC_*` → `_CN6rt_obj*`）保持二进制兼容。
-- **编译器直接仓颉运行时调用约定（`--runtime-abi=cangjie`）**：`cjc` 新增 [`--runtime-abi=[legacy-c|cangjie]`](../Appendix/compile_options.md#--runtime-abilegacy-ccangjie) 选项（当前默认 `legacy-c`）。指定 `--runtime-abi=cangjie` 时，代码生成器将 `TypeInfo` 类型种类谓词查询直接降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，调用点无需生成 `gc.statepoint`）的原生仓颉调用约定调用，并将协程休眠原语直接降级为 `rt_sync.syncSleepNanos`（保留安全点状态点但省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` C 过渡桩）；涉及对象地址在移动式 GC 下重定位的 `Mutex` / `Monitor` / `Future` 操作仍走安全固定路径。
-- **实测兼容性与吞吐一致性**：在 2,392 例核心 HLT `Runtime/` + `regression/` 测试集中，合入 7 个纯仓颉 ABI 包的 `libcangjie-runtime.so` 通过 **2,296 例（`95.99%`）**，相对 `v0.0.7` **零动态回归**并额外修复 **17 例**既有失败用例；在 38 项原生 `N=7` 交错基准测试中，挂载纯仓颉运行时动态库相对 `v0.0.7` 几何平均加速 **`1.129×`**（C++ 运行时对照臂为 `1.126×`），切换零额外吞吐损耗。
+- **全平台零 C++ 分层架构（14 个纯仓颉包）**：`cjcj-runtime` 不含任何 `.c` / `.cpp` / `.h` / `.hpp` 源码与 C++ 修饰符号（`_Z*`），按 L0–L4 分层组织为 `rt_asm` / `rt_sys`（Linux / macOS / iOS / Windows / Android / OHOS 平台抽象与精简汇编桩）、`rt_mem` / `rt_obj` / `rt_sync`、`rt_zgc` / `rt_zgc_cycle` / `rt_eh`、`rt_loader` / `rt_sched` / `rt_aio` 与 `rt_api` / `rt_trace` / `rt_wasm`，覆盖全部 5 个宿主平台（`linux-x64`、`linux-aarch64`、`darwin-arm64`、`darwin-x64`、`windows-x64`）、移动端交叉目标（`android-aarch64`、`ohos-aarch64`/`x86_64`、`ios-aarch64`/`simulator`）与全部 Wasm32 单/多线程目标。
+- **编译器直接仓颉运行时调用约定（`--runtime-abi=cangjie`）**：`cjc` 新增 [`--runtime-abi=[legacy-c|cangjie]`](../Appendix/compile_options.md#--runtime-abilegacy-ccangjie) 选项，支持将 `TypeInfo` 类型种类查询直接降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，调用点无需生成 `gc.statepoint`）的原生仓颉调用约定调用，并将协程休眠原语直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）；同时随 SDK 产出对应 `modules/*.cjo` 接口文件。
+- **静态根、主动回收与端到端自举验证**：`rt_loader` 与 `rt_zgc_cycle` 完整接入 `.cjmetadata` V2 `StaticRootTable` 静态根表、TLS 无 `gettid` 分配/屏障热路径与自适应主动回收阈值，能够直接承接 `cjc` 全量编译 `std.core` / `std.collection` 与完整自举工具链（产物与旧 C++ 对照逐字节一致）。
 
 ---
 
