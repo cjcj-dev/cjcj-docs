@@ -26,4 +26,4 @@ Options:
 
 ## v0.0.8 语法与目标
 
-`cjcompat` 使用 v0.0.8 的 `.cjo` 解析规则，能够处理包含 `asm!`、`global_asm!`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 声明的库接口。WASI 0.2 与 0.3 组件目标对应的 `.cjo` 也按其编译目标元数据进行比较；检查仍以 API/ABI 兼容规则为准。
+`cjcompat` 使用 v0.0.8 的 `.cjo` 解析规则，能够处理包含内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 等语法的库接口。WASI 0.2 与 0.3 组件目标对应的 `.cjo` 也按其编译目标元数据进行比较；检查仍以 API/ABI 兼容规则为准。

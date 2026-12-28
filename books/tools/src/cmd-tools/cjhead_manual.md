@@ -16,4 +16,4 @@ cjhead [options] <source-or-package>
 
 ## v0.0.8 语法
 
-v0.0.8 的头文件扫描器可以识别 `asm!`、`global_asm!`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 所在的源文件，并继续只按声明的可见性和导出规则生成头文件。内联汇编体不会被写入 `cj.d`。
+v0.0.8 的头文件扫描器可以识别内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 所在的源文件，并继续只按声明的可见性和导出规则生成头文件。内联汇编体不会被写入 `cj.d`。

@@ -31,11 +31,11 @@
 
 ## 上下文关键字
 
-以下上下文关键字仅在启用特定语言特性并位于对应语法上下文时作为修饰符关键字识别；在其他位置或未启用该特性时仍可作为普通标识符使用：
+上下文关键字仅在下表列出的条件和语法位置下具有特殊含义，在其他情况下仍可作为普通标识符使用。
 
 | 上下文关键字 | 生效条件与位置 |
 |---|---|
 | `demode` | 启用 `--enable-local-mode` 且后接声明关键字或修饰符时，作为成员变量修饰符识别（参见[局部内存管理（Local Mode）](../local_mode/local_mode.md)）。 |
 | `exclave` | 启用 `--enable-local-mode` 且后接声明关键字或修饰符（以及 `exclave { ... }` 表达式）时作为关键字识别（参见[局部内存管理（Local Mode）](../local_mode/local_mode.md)）。 |
-| `asm` | 在表达式位置后接 `!(`（即 `asm!(...)`）时按内联汇编表达式解析；在其他位置仍可作为普通标识符（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）。 |
-| `global_asm` | 在顶层声明位置后接 `!(`（即 `global_asm!(...)`）时按模块级内联汇编声明解析；在其他位置仍可作为普通标识符（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）。 |
+| `asm` | 在表达式位置，`asm(...)` 表示内联汇编表达式，须在 `unsafe` 上下文中使用（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-globalasm)）。 |
+| `globalAsm` | 在包顶层，`globalAsm(...)` 表示模块级汇编声明（参见[仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-globalasm)）。 |

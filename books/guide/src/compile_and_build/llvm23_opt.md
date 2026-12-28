@@ -7,7 +7,7 @@
 ## LLVM 23.1.8 最小侵入式架构
 
 - **独立 `llvm_passes` 插件/归档**：仓颉专用的安全点放置（Safepoint Placement）、GC 状态点重写（`CJRewriteStatepoint`）、被支配 ZGC 屏障消除（精确至安全点区间，覆盖对象字段与数组元素）、运行时内建降级（`CJRuntimeLowering`）、不可变类字段传播（`CJFinalFieldCSE`）与小端加载合并（`CJEndianLoadOpt`）等 Pass 全部独立封装在 `cjcj` 仓库的 `llvm_passes/` 中，对上游 LLVM 的 `PassBuilder.cpp` / `PassBuilderPipelines.cpp` / `PassRegistry.def` 保持零行侵入修改，并仅通过 `PassBuilder.h` 头文件访问器向 LTO 插件暴露 `ThinLTOImportSummary` / `LTOExportSummary` 摘要索引。
-- **适配 LLVM 23 IR 与 GC 副作用建模**：支持 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。仓颉 GC 读写与数组拷贝内建标记为 `willreturn` 以消除未使用的死引用读取（同时保护安全点根槽、`volatile cj.memset` 及循环内的弱引用读取不被 LICM 误外提），内联汇编（[`asm!`](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)）调用自动跳过 `gc.statepoint` 包装，冷函数自动切换为紧凑型运行时屏障调用，AArch64 与 X86-64 的安全点轮询、栈边界检查及对象/数组 TLAB 分配快路径均进一步收紧。
+- **适配 LLVM 23 IR 与 GC 副作用建模**：支持 Opaque Pointers、`memory(...)` 枚举副作用属性与新版 `DbgRecord` 调试信息格式，同时保留完整 Obfuscator、Sanitizer 与 Debug Info 支持。仓颉 GC 读写与数组拷贝内建标记为 `willreturn` 以消除未使用的死引用读取（同时保护安全点根槽、`volatile cj.memset` 及循环内的弱引用读取不被 LICM 误外提），内联汇编（[`asm(...)`](../FFI/cangjie-c.md#内联汇编asm-与-globalasm)）调用自动跳过 `gc.statepoint` 包装，冷函数自动切换为紧凑型运行时屏障调用，AArch64 与 X86-64 的安全点轮询、栈边界检查及对象/数组 TLAB 分配快路径均进一步收紧。
 - **紧凑栈图与 ELF `SHF_LINK_ORDER` 元数据回收**：采用入口相对函数映射表（Entry-Relative Function Map）与跨函数共享叶栈图，托管函数强制保留帧指针并通过 MIR 帧对称性校验。自 `v0.0.7` 起，ELF 目标上的紧凑 V3 `cjmeta_funcmap3` 段改用关联宿主函数符号的 `SHF_LINK_ORDER` 替代无条件 `SHF_GNU_RETAIN`（并在 LLD 的 `--icf` 与 `-r` 可重定位部分链接中专门保护函数映射表依赖），使 `--gc-sections` 在裁剪未引用托管函数时可一并回收其对应的 `cjmeta_funcmap3`、`cjmeta_methodinfo` 与 `cjmeta_stackmap` 元数据段。
 
 ---

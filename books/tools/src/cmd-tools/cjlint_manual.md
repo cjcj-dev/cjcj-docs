@@ -35,7 +35,7 @@ Options:
 
 `--lang=<auto|zh|en>` 也可写作 `--lang <auto|zh|en>`。显式参数优先于 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`；`auto` 在 Windows 上继续尝试 UI 语言，无法判断时使用英文。终端告警文本可以本地化，但 JSON/CSV 报告的字段名、规则编号和诊断 `severity` 保持稳定。`--` 后的内容不再解析为 `cjlint` 选项。
 
-v0.0.8 的语法检查器接受 `asm!`、`global_asm!`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local`。这些构造会进入正常的语法和规则检查流程，不会因为属于 v0.0.8 语法而被当作未知输入。
+v0.0.8 的语法检查器接受内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local`。这些构造会进入正常的语法和规则检查流程，不会因为属于 v0.0.8 语法而被当作未知输入。
 
 `cjlint -f` 指定检查目录。
 

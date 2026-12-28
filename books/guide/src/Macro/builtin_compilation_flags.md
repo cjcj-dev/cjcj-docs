@@ -127,7 +127,7 @@ this is an example
 
 标记使用纯仓颉编写的运行时底层函数（例如 `cjcj-runtime` 中的对象头与类型谓词辅助函数）。与 `@C` 或 `foreign` 函数不同，`@RuntimeFn` **保持标准仓颉调用约定**，仓颉调用方无需经过 `cj2c` 调用约定转换桩，因此该标记不允许修饰 `foreign` 或 `@C` 函数（也不允许用于泛型属主类型或携带泛型 `CPointer<T>` 的函数）。
 
-在代码生成前，编译器的静态叶子证明器（`ArenaGCLeafProver`）会检查 `@RuntimeFn` 冻结后的 CHIR 函数体：当且仅当函数体只包含不抛异常的标量运算、回绕算术、裸 `CPointer` 读写以及对 `foreign @FastNative` 或已证明叶子函数的无环直接调用时，编译器会自动为其赋予 LLVM `"gc-leaf-function"` 属性——被调函数内省略安全点轮询，调用方也无需在调用点生成 `gc.statepoint`；若函数体包含循环、递归或可能抛异常的检查算术（抛异常会触发堆分配），则自动保留完整安全点以维护移动式 ZGC 不变量。更多底层内联汇编与无运行时构建能力参见 [仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-global_asm)。
+在代码生成前，编译器的静态叶子证明器（`ArenaGCLeafProver`）会检查 `@RuntimeFn` 冻结后的 CHIR 函数体：当且仅当函数体只包含不抛异常的标量运算、回绕算术、裸 `CPointer` 读写以及对 `foreign @FastNative` 或已证明叶子函数的无环直接调用时，编译器会自动为其赋予 LLVM `"gc-leaf-function"` 属性——被调函数内省略安全点轮询，调用方也无需在调用点生成 `gc.statepoint`；若函数体包含循环、递归或可能抛异常的检查算术（抛异常会触发堆分配），则自动保留完整安全点以维护移动式 ZGC 不变量。更多底层内联汇编与无运行时构建能力参见 [仓颉-C 互操作](../FFI/cangjie-c.md#内联汇编asm-与-globalasm)。
 
 使用示例：
 

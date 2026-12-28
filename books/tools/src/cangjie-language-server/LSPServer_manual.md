@@ -35,7 +35,7 @@ LSP 客户端可以在 `initialize` 请求中同时提供标准的 `InitializePa
 }
 ```
 
-v0.0.8 的语法服务覆盖 `asm!`、`global_asm!`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local`，因此补全、跳转、引用查找和诊断不会将这些构造视为未知语法。
+v0.0.8 的语法服务覆盖内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local`，因此补全、跳转、引用查找和诊断不会将这些构造视为未知语法。
 
 ## 使用示例
 

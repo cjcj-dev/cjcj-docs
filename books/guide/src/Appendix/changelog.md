@@ -6,7 +6,7 @@
 
 ## `v0.0.8`（2026-12-27 · 当前最新正式版）
 
-在 `v0.0.7` 基础上完成**全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **Rust 风格 `asm!` / `global_asm!` 内联汇编、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
+在 `v0.0.7` 基础上完成**全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **仓颉内联汇编语法 `asm(...)` 与 `globalAsm(...)`、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
 
 - **中/英双语诊断与命令行国际化**：`cjc` 全量覆盖 1,064 条诊断与 221 项 `--help` 选项；全套 10 个工具与 LSP 支持 `locale` 的自动/手动切换。
 - **工具链与主仓 v0.0.8 语法/目标全面对齐**：`lsp`、`cjlint`、`cjfmt`、`cjpm`、`cjhead`、`cjcompat` 支持内联汇编、`@RuntimeFn`、WASI 0.2/0.3 组件目标与新编译选项。
@@ -24,7 +24,7 @@
   - 新增 `--target=wasm32-wasip3`（及 `wasm32-unknown-wasip3`）、默认开启的 `--wasm-async` 以及 `@When[wasm32_wasip3]` 条件编译变量，支持 s33 值类型索引组件编码与 `wasm-tools validate` 校验，产出 `wasi:cli/run@0.3.0` 异步组件或 Reactor 组件。
   - 运行时基于 Component Model `waitable-set` 挂起调度 `Task`、`Future`、监视器等待、定时器与 `stream<u8>` / `future<u32>` 通道；内置 37 个 `std.*` 包与 25 个 `stdx.*` 包，其中 `std.net` 与 `stdx.net.http` 分别直连 **`wasi:sockets@0.3.0`** 与 **`wasi:http@0.3.0`**。
 - **系统编程、裸机模式与底层代码生成**：
-  - **Rust 风格 `asm!` 与 `global_asm!` 内联汇编**：零破坏性上下文语法，覆盖 `x86_64` 与 `aarch64` 寄存器约束（`in`/`out`/`lateout`/`inout`/`inlateout`/`const`/`sym`、`clobber_abi`、`options(pure, nomem, readonly, preserves_flags, nostack, noreturn, att_syntax)`），强制要求 `unsafe` 上下文并在编译期拒绝任何托管 GC 引用操作数，跳过 `gc.statepoint` 包装。
+  - **内联汇编**：仓颉新增上下文关键字 `asm` 与 `globalAsm`，分别用于函数内的 `asm(...)` 表达式和包顶层的 `globalAsm(...)` 声明。支持 `x86_64` 与 `aarch64` 寄存器约束（`in`/`out`/`lateout`/`inout`/`inlateout`/`const`/`sym`、`clobber_abi`、`options(pure, nomem, readonly, preserves_flags, nostack, noreturn, att_syntax)`）。`asm(...)` 必须在 `unsafe` 上下文中使用。编译器会拒绝托管 GC 引用操作数，并跳过 `gc.statepoint` 包装。
   - **`--freestanding`、`@RuntimeFn`、裸指针原子内建与 `--target-features`**：新增 `--freestanding` 裸机无运行时编译模式（内存合成零运行时 `CType` / `CPointer` / `CFunc` / `VArray` / `CString` 核心面与 19 个 C11 裸指针原子/栅栏/`volatile` 内建，直出未修饰 `@C` 符号并省略全部运行时/标准库链接依赖）；新增 `@RuntimeFn` 函数体静态证明 `gc-leaf-function` 降级；新增稳定版 `--target-features <+feat,-feat,...>` 指令集特性控制。
 - **全链路性能优化与实测验证（`N=7` 交错基准 & 40,955 例 HLT）**：
   - **标准库零 FFI 化、前端与中后端优化**：消除 `std.core` / `std.io` / `std.unicode` / `std.binary` / `std.objectpool` / `ArrayBlockingQueue` 高频 C-FFI 调用（栈上数值格式化、ASCII/UTF-8 零分配快路径、`@Frozen Thread.currentThread.id`、位打包 `AtomicUInt64` 队列槽位）及 `stdx` 编解码与 HTTP chunked 冗余拷贝；前端消除导入声明二次方排序与重复文件扫描；CHIR SROA 扩展至 `Option<T>`、嵌套结构体与聚合槽位，`std.math` 位操作直接降级为 LLVM 内建；LLVM 23 后端实现精确安全点区间内的被支配对象字段与数组元素 ZGC 屏障消除、基于 `CJFuncTable` 值的 WPD；ZGC 运行时采用单趟自旋退避 STW 握手同步并修复 `CJThreadStackSizeForLow` 精确命中 `sp == stackGuard` 边界的扩容翻倍逻辑；Wasm32 合并单函数阴影根栈帧 `alloca` 并缩减运行时静态 BSS。

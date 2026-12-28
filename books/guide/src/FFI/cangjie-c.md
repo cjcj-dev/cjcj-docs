@@ -782,13 +782,13 @@ main() {
 
 另外，在编译 C 代码时，请打开 `-fstack-protector-all/-fstack-protector-strong` 栈保护选项，仓颉侧代码默认拥有溢出检查与栈保护功能。在引入 C 代码后，需要同步保证 unsafe 块中的溢出的安全性。
 
-## 内联汇编（`asm!` 与 `global_asm!`）
+## 内联汇编（`asm` 与 `globalAsm`）
 
-面向底层运行时、系统调用封装与特定架构指令序列，仓颉在 `x86_64` 与 `aarch64` 目标上提供 Rust 风格的内联汇编表达式 `asm!(...)` 与顶层汇编声明 `global_asm!(...)`。`asm` 与 `global_asm` 按调用语法上下文识别，不占用普通标识符关键字（既有代码中名为 `asm` 或 `global_asm` 的变量与函数保持兼容）。
+仓颉在 `x86_64` 与 `aarch64` 目标上支持内联汇编。`asm` 与 `globalAsm` 是上下文关键字。在函数体的 `unsafe` 块中，使用 `asm(...)` 表达式嵌入汇编指令。在包顶层，使用 `globalAsm(...)` 声明向当前模块追加汇编代码。在其他语法上下文中，这两个名称仍可用作普通标识符。
 
 ### 模板、操作数与选项
 
-`asm!(...)` 支持单行或多行汇编模板字符串（支持位置占位符 `{0}`、具名占位符 `{acc}` 以及架构寄存器修饰符，默认使用 Intel / ARM 标准语法，可通过 `att_syntax` 切换 AT&T 语法），支持以下操作数与属性子句：
+`asm(...)` 支持单行或多行汇编模板字符串（支持位置占位符 `{0}`、具名占位符 `{acc}` 以及架构寄存器修饰符，默认使用 Intel / ARM 标准语法，可通过 `att_syntax` 切换 AT&T 语法），支持以下操作数与属性子句：
 
 | 子句 | 语法示例 | 说明 |
 |---|---|---|
@@ -800,21 +800,21 @@ main() {
 | 调用约定破坏声明 | `clobber_abi("C")`、`clobber_abi("system")` | 声明汇编块按指定调用约定改写调用者保存寄存器。 |
 | 行为与方言选项 | `options(...)` | 支持 `pure`、`nomem`、`readonly`、`preserves_flags`、`nostack`、`noreturn` 与 `att_syntax`。 |
 
-顶层 `global_asm!("...")` 直接在包顶层向当前编译模块追加目标汇编代码，可与 `@When[arch == "x86_64"]` / `@When[arch == "aarch64"]` 条件编译组合使用。
+顶层声明 `globalAsm("...")` 可与 `@When[arch == "x86_64"]` / `@When[arch == "aarch64"]` 条件编译组合使用。
 
 ### ZGC 与运行时安全规则
 
 由于 [分代并发 ZGC](../concurrency/zgc_runtime.md) 会在安全点与并发阶段移动托管堆对象并依赖精确栈图追踪根引用，编译器对内联汇编实施以下强制静态约束：
 
-1. **必须置于 `unsafe` 上下文**：函数体内的 `asm!(...)` 必须包裹在 `unsafe { ... }` 块中，否则触发编译错误。
-2. **禁止传入或传出托管 GC 引用**：寄存器操作数**仅允许原始标量类型（整数、浮点数、`Bool`）、`CPointer<T>` 与 `CFunc<...>`**。任何托管引用类型（`class`、`Array<T>`、`String`、`interface`、闭包等）作为 `asm!` 操作数均会在语义检查阶段被直接拒绝，防止硬件寄存器持有未经屏障与栈图追踪的托管对象地址。
-3. **不包裹 `gc.statepoint`**：LLVM 状态点改写 Pass（`CJRewriteStatepoint`）跳过内联汇编调用点，绝不将 `asm!` 包裹进安全点状态点；`asm!` 可与 `@NoHeapAlloc`、`@NoStackGrow`、`@NoWriteBarrierRec` 及 `--freestanding` 协同使用。
+1. **必须置于 `unsafe` 上下文**：函数体内的 `asm(...)` 必须包裹在 `unsafe { ... }` 块中，否则触发编译错误。
+2. **禁止传入或传出托管 GC 引用**：寄存器操作数**仅允许原始标量类型（整数、浮点数、`Bool`）、`CPointer<T>` 与 `CFunc<...>`**。任何托管引用类型（`class`、`Array<T>`、`String`、`interface`、闭包等）作为 `asm(...)` 的操作数均会在语义检查阶段被直接拒绝，防止硬件寄存器持有未经屏障与栈图追踪的托管对象地址。
+3. **不包裹 `gc.statepoint`**：LLVM 状态点改写 Pass（`CJRewriteStatepoint`）跳过 `asm(...)` 表达式。`asm(...)` 可与 `@NoHeapAlloc`、`@NoStackGrow`、`@NoWriteBarrierRec` 及 `--freestanding` 协同使用。
 
 ### 内联汇编示例
 
 ```cangjie
 @When[arch == "x86_64"]
-global_asm!(
+globalAsm(
     ".globl cj_demo_add64",
     "cj_demo_add64:",
     "  leaq (%rdi, %rsi), %rax",
@@ -825,7 +825,7 @@ global_asm!(
 func atomicAddRelaxed(slot: CPointer<Int64>, delta: Int64): Int64 {
     var prev: Int64 = delta
     unsafe {
-        asm!(
+        asm(
             "lock xadd {val}, [{ptr}]",
             ptr = in(reg) slot,
             val = inout(reg) prev,
