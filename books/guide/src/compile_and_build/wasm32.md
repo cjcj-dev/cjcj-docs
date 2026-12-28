@@ -23,16 +23,16 @@ cjv install cjcj -t wasm
 
 ### 2. 手动下载 `-wasm` 整合 SDK（备选）
 
-也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载对应宿主平台的 `-wasm` 整合包。三个发行目标（`linux-x64-wasm`、`darwin-arm64-wasm`、`win32-x64-wasm`）均包含完整宿主 SDK、**`wasm32-wasi`（36 个 `std.*` 包）与 `wasm32-js`（35 个 `std.*` 包）双目标预编译标准库及运行时**、`wasm-ld`、`wasi-sysroot` 21.0 以及内置 WASI 运行脚本 `tools/wasm/run_wasi.mjs`：
+也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载对应宿主平台的 `-wasm` 整合包。自 `v0.0.8` 起，三个发行目标（`linux-x64-wasm`、`darwin-arm64-wasm`、`win32-x64-wasm`）统一打包完整宿主 SDK 以及全部四个 Wasm 目标（**`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3`、`wasm32-js`**）的预编译标准库与运行时、`wasm-ld`、`wasi-sysroot`（含 Preview 1 与 Preview 2/3 组件适配器及网络绑定）、宿主端 `tools/wasm/wasm-tools`（及 `tools/wasm/p3/wasm-tools` P3 校验器）和内置 WASI 运行脚本 `tools/wasm/run_wasi.mjs`，无需额外下载独立 P2/P3 工具链：
 
 - Linux x64（`linux-x64-wasm`）：`cjcj-0.0.8-linux-x64-wasm.tar.gz`
 - macOS Apple Silicon（`darwin-arm64-wasm`）：`cjcj-0.0.8-darwin-arm64-wasm.tar.gz`
 - Windows x64（`win32-x64-wasm`）：`cjcj-0.0.8-windows-x64-wasm.zip`
 
-解压并激活 `envsetup` 即可开始编译（安装方法见 [安装与环境配置](../first_understanding/install.md)，其他目标的交叉编译包见 [交叉编译](./cross_compilation.md)）。
+解压并激活 `envsetup` 即可开始编译四个 Wasm 目标（安装方法见 [安装与环境配置](../first_understanding/install.md)，其他目标的交叉编译包见 [交叉编译](./cross_compilation.md)）。
 
 - **自定义 WASI SDK 兼容性**：通过 `--sysroot` 指向独立 WASI SDK 时，`cjc` 驱动在 `wasm32-wasi` 下会自动检索 `lib/wasm32-wasip1{,-threads}` 与传统的 `lib/wasm32-wasi`，在 `wasm32-wasip2` 下检索 `lib/wasm32-wasip2`，在 `wasm32-wasip3` 下优先检索 `lib/wasm32-wasip3`（当 WASI SDK 尚未提供独立 `wasm32-wasip3/libc.a` 时自动回退复用 `wasm32-wasip2` sysroot 库目录）。
-- **准备 `wasm32-wasip2` / `wasm32-wasip3` 组件工具链叠加层**：`wasm32-wasip2` 与 `wasm32-wasip3` 分别使用独立的 `wasm32_wasip2_cjnative` 与 `wasm32_wasip3_cjnative` 标准库/运行时目录、WASI SDK 25 sysroot 以及宿主端的 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) 组件编码器（驱动依次从 `-B`、`$CANGJIE_HOME/tools/wasm` 与 `PATH` 查找）。基于 `cjcj` 源码构建或叠加组件目标层时，可通过 `node build/setup.mjs cross-sdk --kind wasip2` 准备固定版本的 WASI sysroot 与工具，再构建 `--cross wasm32-wasip2` 或 `--cross wasm32-wasip3` 运行时与标准库。
+- **内置组件编码器与源码自建**：`-wasm` 整合包已在 `$CANGJIE_HOME/tools/wasm/` 下内置对应宿主平台的 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)（驱动依次从 `-B`、`$CANGJIE_HOME/tools/wasm` 与 `PATH` 查找），开箱即可编译 `--target=wasm32-wasip2` 与 `--target=wasm32-wasip3`。若需从 `cjcj` 源码本地自建，仍可通过 `node build/setup.mjs cross-sdk --kind wasip2` 准备固定版本 sysroot 与工具。
 
 ### 3. 下载独立 Wasm32 `stdx` 扩展库与浏览器编译器 SDK（可选）
 

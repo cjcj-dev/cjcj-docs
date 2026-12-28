@@ -709,8 +709,8 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 | aarch64-apple-darwin | aarch64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | aarch64-apple-darwin | x86_64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip2 / wasm32-unknown-wasip2 | WASI 0.2 工具链叠加层（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip3 / wasm32-unknown-wasip3 | WASI 0.3 工具链叠加层（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip2 / wasm32-unknown-wasip2 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
+| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip3 / wasm32-unknown-wasip3 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 | x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-js / wasm32-unknown-js | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
 
 在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
