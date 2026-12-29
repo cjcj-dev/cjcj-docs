@@ -4,7 +4,7 @@
 
 > **关于 `cjcj` 分代并发 ZGC 调优参数、编译期内嵌配置与 Wasm32 运行时**
 >
-> `cjcj` 默认运行分代并发 ZGC（Generational ZGC），核心堆内存、物理页归还与并发线程调优请以 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册) 为准（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjLocalRegionMaxSize`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）与 `MRT_GC_LOG=1`）。
+> `cjcj` 默认运行分代并发 ZGC（Generational ZGC），核心堆内存、物理页归还与并发线程调优请以 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册) 为准（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）与 `MRT_GC_LOG=1`）。
 >
 > 若希望将运行时默认配置直接内嵌到可执行文件中（无需部署时每次导出环境变量），可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。
 >

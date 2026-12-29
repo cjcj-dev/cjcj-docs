@@ -8,7 +8,7 @@
 >
 > - **默认 LLD 链接器**：`cjcj` 工具链默认使用 LLD 链接器并移除外部 `libboundscheck` 依赖，无需在 `cjpm.toml` 中额外配置外部安全库路径。
 > - **WebAssembly (`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`) 工程**：安装对应宿主平台的 `*-wasm` SDK（或叠加 WASI 0.2 / 0.3 工具链层）后，可通过 `cjpm build --target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 或 `--target=wasm32-js` 交叉构建 Wasm 产物，并在 `cjpm.toml` 的 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-0.0.8-wasm.zip` 扩展库，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
-> - **原生目标 Local Mode**：在非 Wasm、非 OHOS 原生目标上，可在 `cjpm.toml` 的 `compile-option` 中传入 `--experimental --enable-local-mode`（如需启用面向库接口的条件编译开关，配合传入 `--cfg "local_mode_api=on"`），详见 [局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)。
+> - 所有原生目标均可在 `cjpm.toml` 的 `compile-option` 中传入 `--experimental --enable-local-mode`，包括交叉编译到 OpenHarmony（`*-ohos`）的场景。OHOS 宿主版编译器目前不提供此选项，Wasm32 目标不支持局部区域分配。库接口的条件编译选项 `--cfg "local_mode_api=on"` 另见[局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)。
 
 ## 输出语言
 

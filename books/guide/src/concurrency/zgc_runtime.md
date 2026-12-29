@@ -52,7 +52,8 @@
 | `cjHeapBacking` | 自动 | Linux 堆物理内存后端选择（如显式 `memfd` 或匿名映射）。 |
 | `cjAllocateHeapAt` | 未设置 | Linux 上指定托管堆映射的挂载点路径（如大页文件系统路径）。 |
 | `cjRegionSize` | Linux/macOS/Windows 默认 `64KB`，OHOS/Android 默认 `1024KB` | 区域大小配置，合法范围 `[系统页大小, 2048KB]`。 |
-| `cjLocalRegionMaxSize` | 运行时默认 | Local Mode 单区域容量上限（仅在启用 [Local Mode](../local_mode/local_mode.md) 时相关）。 |
+
+[Local Mode](../local_mode/local_mode.md) 的局部区域由纯仓颉运行时单独管理。进程内所有局部区域共享 **256 MiB** 的默认内存预算，目前没有用于调整该预算的环境变量。
 
 ### 2. GC 并发线程与分代策略
 

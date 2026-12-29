@@ -2103,7 +2103,9 @@ It is resumed, a = 9
 
 > **注意：**
 >
-> 仅支持非 OpenHarmony、非 Wasm32 原生目标，且不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用。
+> - 支持所有原生目标，包括交叉编译到 OpenHarmony（`*-ohos`）。在 OHOS 上运行的编译器目前不提供此选项。
+> - Wasm32（`wasm32-*`）目标不支持局部区域分配。若同时指定 `--cfg "local_mode_api=on"`，编译器在检查选项时即报错。否则，编译器在生成代码时遇到需要局部区域支持的操作才报错。
+> - 仅适用于 CJNATIVE 后端，不支持解释执行，也不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用。
 
 ## 编译插件选项
 

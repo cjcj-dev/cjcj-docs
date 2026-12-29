@@ -1,46 +1,45 @@
 # 局部内存管理（Local Mode）
 
-**Local Mode（模态类型 / 局部模式）** 是仓颉语言中用于静态约束对象生命周期的实验性特性。在默认情况下，仓颉的堆对象由垃圾回收器（参见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)）管理；而在解析、字符串拼接、临时容器构建等高频短生命周期场景中，通过 Local Mode 向编译器声明「对象不会逃逸出当前函数（或调用者）」，运行时即可将其分配在函数专属的 **local region** 中，函数返回时整块一次性释放，从而显著降低 GC 分配率与内存峰值。
+解析文件时，程序往往只需要返回解析结果，读取文件用的缓冲区在函数返回后就可以释放。**Local Mode** 让开发者通过类型标注约束这类临时对象的生命周期。编译器检查对象是否会逃逸，运行时可将对象分配在局部区域（local region）中，在区域结束时统一回收。
 
-> **平台与选项约束**
->
-> Local Mode 通过 `--experimental --enable-local-mode` 开启，适用于除 OpenHarmony（OHOS）与 Wasm32 之外的原生目标（Linux x64 / aarch64、macOS Apple Silicon / Intel、Windows x64 及 Android / iOS 原生目标）。
->
-> 以下目标与编译选项组合会由编译器显式拒绝：`--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir`，以及 OpenHarmony（`*-ohos`）与 Wasm32（`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`，参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)）目标。
-
----
+Local Mode 是实验性特性。上游模态类型规范允许组合 `local`、`unique`、`immutable` 等多个模式轴，当前编译器仅支持 `local` 轴。
 
 ## 开启方式
 
-Local Mode 默认关闭，需在编译时同时传入 `--experimental` 与 `--enable-local-mode`：
+Local Mode 默认关闭，编译时需同时传入 `--experimental` 和 `--enable-local-mode`。
 
 ```bash
 cjc --experimental --enable-local-mode main.cj -o main
 ```
 
-使用 `cjpm` 构建项目时，可在 `cjpm.toml` 中配置：
+使用 `cjpm` 构建项目时，可在 `cjpm.toml` 中配置以下选项。
 
 ```toml
 [package]
 compile-option = "--experimental --enable-local-mode"
 ```
 
-- `compile-option` 仅对当前模块生效；若依赖模块也使用 Local Mode 语法，需在其自身的 `cjpm.toml` 中开启，或在入口模块使用 `override-compile-option` 统一开启。
-- 若库代码需要按条件暴露或关闭面向 Local Mode 的重载接口，可通过条件编译选项 `--cfg "local_mode_api=on"` 与 `--cfg "local_mode_api=off"` 进行控制。
-- 未开启 Local Mode 时，`exclave` 与 `demode` 仍作为普通标识符保留，不会破坏既有代码；开启 `--enable-local-mode` 后，二者在紧邻声明关键字或修饰符时作为上下文修饰符关键字解析（参见[关键字](../Appendix/keyword.md)）。
-- `--enable-local-mode` 不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用，也不支持 OpenHarmony 与 Wasm32 目标。
+`compile-option` 仅对当前模块生效。若依赖模块也使用 Local Mode 语法，可在各模块中分别开启，或在入口模块使用 `override-compile-option` 统一开启。启用后，`exclave` 和 `demode` 在相应语法位置作为[上下文关键字](../Appendix/keyword.md#上下文关键字)解析。
+
+> **平台与选项约束**
+>
+> - `--enable-local-mode` 支持所有原生目标，包括交叉编译到 OpenHarmony（`*-ohos`）。以 OHOS 为宿主平台的编译器目前不提供此选项。
+> - 只有 [Wasm32](../compile_and_build/wasm32.md)（`wasm32-*`）目标不支持局部区域分配。若同时指定 `--cfg "local_mode_api=on"`，编译器在检查选项时即报错。否则，编译器在生成代码时遇到需要局部区域支持的操作才报错。
+> - 此选项仅适用于 CJNATIVE 后端，不支持解释执行，也不可与 `--incremental-compile`、`-d`、`--common-part-chir`、`--emit-chir` 同时使用。
+
+编译库时，可用 `--cfg "local_mode_api=on"` 或 `--cfg "local_mode_api=off"` 控制条件编译。使用下文的 `Copyable` 接口和 `Array` 的局部模式重载前，请确认 SDK 中的标准库提供这些 API。OpenHarmony 版标准库目前不提供这些实验性接口。
 
 ---
 
 ## 三态模式与子类型关系
 
-在任意类型 `T` 后附加 `@ <mode>` 即构成**模态类型（Modal Type）**。`@` 与模式记号之间允许空白字符（例如 `T @ local!` 与 `T @local!` 均合法），但模式记号内部不允许插入空白（`local !`、`local ?`、`~ local` 均非法）。与 local 相关的模式共三种：
+在允许使用模态类型的位置，可在数据类型 `T` 后附加 `@ m`。`@` 与模式记号之间允许空白，例如 `T @ local!` 和 `T @local!` 均合法。模式记号内部不能插入空白。
 
 | 写法 | 名称 | 含义 |
 |---|---|---|
-| `T @ ~local` | 非 local（默认） | 普通 GC 堆对象，可自由保存至全局变量、对象字段、闭包或作为返回值逃逸。省略模式标注时默认等价于 `@ ~local`。 |
-| `T @ local!` | 确定 local | 对象的生命周期严格限定在当前函数（或调用者）的 local region 中，**禁止逃逸**，函数返回时随 local region 一起释放。 |
-| `T @ local?` | 可能 local | 值可能是 local，也可能是非 local；使用上按 local 规则受限，不能当作 `@ ~local` 逃逸。 |
+| `T @ ~local` | 非 local（默认） | 值的生命周期不受局部区域约束，可以保存到全局变量。省略模式标注时默认为 `@ ~local`。 |
+| `T @ local!` | 确定 local | 值的生命周期受当前函数或调用者的局部区域约束，不能逃逸到所属区域之外。 |
+| `T @ local?` | 可能 local | 值可能来自局部区域，也可能是普通值。通过该引用使用值时，仍须遵守防止逃逸的限制。 |
 
 ### 子类型格（Mode Lattice）
 
@@ -51,16 +50,13 @@ compile-option = "--experimental --enable-local-mode"
     T @ ~local     T @ local!
 ```
 
-- `T @ ~local <: T @ local?` 且 `T @ local! <: T @ local?`：声明为 `@ local?` 的参数或变量可以同时接受普通值与 local 值，非常适合编写同时兼容两种模式的只读/工具函数。
-- `T @ ~local` 与 `T @ local!` **互不为子类型**：
-  - 不能将 `@ local!` 赋给 `@ ~local`（防止失效引用逃逸出函数）；
-  - 也不能直接将非 `Copyable` 的 `@ ~local` 赋给 `@ local!`（因为程序允许向 `@ local!` 对象的字段写入其他同区域 local 对象）。
+`T @ ~local` 和 `T @ local!` 都是 `T @ local?` 的子类型，二者互不为子类型。对于未实现 `Copyable` 的类型，不能在 `~local` 和 `local!` 之间直接转换，也不能把 `local?` 收窄为 `local!` 或 `~local`。
 
 ---
 
 ## 模式标注的位置与基本示例
 
-模式可以标注在变量类型、函数参数、返回类型、成员函数/构造函数的 `this` 接收者、属性以及对象构造表达式处：
+局部变量、函数参数、返回类型和属性都可以标注模式。全局变量和静态成员变量只能使用 `~local`。下面的 `sumLocal` 只读取数组，参数使用 `@ local?`，因此两种数组都可以传入。
 
 ```cangjie
 func sumLocal(nums: Array<Int64> @ local?): Int64 {
@@ -72,34 +68,42 @@ func sumLocal(nums: Array<Int64> @ local?): Int64 {
 }
 
 main() {
-    // 在当前函数的 local region 中分配数组
     let buf: Array<Int64> @ local! = [10, 20, 30, 40]
     let normal: Array<Int64> = [1, 2, 3]
-
-    // @ local? 参数同时接受 @ local! 与 @ ~local
-    println(sumLocal(buf))
-    println(sumLocal(normal))
+    println(sumLocal(buf))    // 100
+    println(sumLocal(normal)) // 6
 }
 ```
 
-对于数组、结构体等容器的局部构造，可在构造表达式或字面量后附加 `@ local!`（或在变量类型处声明 `@ local!`）：
+表达式后缀 `@ m` 只用于 `class` 或 `struct` 的构造调用，如 `C(args) @ local!`，用来选择 `this` 模式匹配的构造函数。数组、字符串等字面量不能加这个后缀。字面量的模式由上下文推断，可以像上例一样在变量类型上标注。
 
 ```cangjie
-let arr = Array<Int64>(1024, repeat: 0) @ local!
+main() {
+    let arr = Array<Int64>(1024, repeat: 0) @ local!
+    println(arr.size) // 1024
+}
 ```
+
+### 通过 `local?` 引用写入数据
+
+`local?` 引用可能指向生命周期更长的对象。若允许通过该引用写入局部对象，局部区域结束后，其他引用仍可能访问已释放的对象。
+
+- 不能给类型为 `T @ local?` 的字段赋值，也不能通过 `Array<T> @ local?` 或 `VArray<T, $N> @ local?` 的下标写入元素，即使右侧也是 `T @ local?`。若 `T` 实现了 `Copyable`，则不受此限制。
+- 字段赋值有一个例外。在 `init(this @ local?)` 或 `~init(this @ local?)` 中，可以直接给 `this` 的字段赋值。此例外不适用于其中嵌套的 Lambda 表达式、局部函数或 `spawn` 块。
 
 ---
 
-## `Copyable` 接口：按值跨越模式边界
+## `Copyable` 接口与按值复制
 
-对不含任何堆引用的纯值类型而言，「对象是否逃逸」没有生命周期风险。标准库 `std.core` 定义了空接口 `Copyable` 来标识这类可按值安全复制跨越模式边界的类型。
+标准库 `std.core` 定义了空接口 `Copyable`。实现该接口的类型可以在三种模式间按值转换，因为复制值不会保留对原局部区域的引用。
 
-以下类型**自动实现** `Copyable`：
-- 所有数值类型、`Rune`、`Bool`、`Unit`、`Nothing`；
-- 所有实现 `CType` 的类型（`CPointer<T>`、`@C struct` 等）；
-- 所有元素均实现 `Copyable` 的元组类型，以及元素类型为 `Copyable` 的 `VArray<T, $N>`。
+以下类型自动实现 `Copyable`。
 
-对于自定义 `struct`，只要其所有实例成员变量都实现了 `Copyable`，即可显式声明实现 `Copyable`（或在 `extend` 中实现）：
+- 所有基本数值类型以及 `Rune`、`Bool`、`Unit`、`Nothing`。
+- 所有实现 `CType` 的类型。
+- 所有元素均实现 `Copyable` 的元组，以及元素类型实现 `Copyable` 的 `VArray<T, $N>`。
+
+自定义 `struct` 的所有实例成员变量都实现 `Copyable` 时，可以在类型声明或 `extend` 中显式实现该接口。`class` 和 `enum` 不能实现 `Copyable`。`Copyable` 只能用作父接口或泛型上界，不能直接用作变量或参数的类型。
 
 ```cangjie
 struct Point <: Copyable {
@@ -112,29 +116,38 @@ struct Point <: Copyable {
 }
 
 func extract(p: Point @ local?): Point {
-    p // 合法：Point 实现了 Copyable，按值复制为 @ ~local
+    p
+}
+
+main() {
+    let p: Point @ local? = Point(3, 4)
+    println(extract(p).x) // 3
 }
 ```
 
-**注意事项**：
-- `class` 与 `enum` **不能**实现 `Copyable`（即使其成员全为值类型）。
-- `Copyable` 只能作为父接口或泛型上界约束（`where T <: Copyable`），不能直接作为变量或参数的类型。
-- 在 `exclave` 之外，若要把 `Copyable` 的 `@ local!` / `@ local?` 值装箱为接口类型（如 `ToString`）返回，应先复制到普通 `@ ~local` 变量再返回。
+若一个类型同时实现了 `Copyable` 和另一个接口，返回类型为该接口的函数可以直接返回这种值。下例将 `Int64` 装箱为 `ToString @ ~local`，无需先赋给 `@ ~local` 变量，也无需显式使用 `exclave`。若返回类型是 `@ local!` 或 `@ local?` 的接口或 `Option`，编译器会在调用者的区域中完成所需的隐式装箱或包装。
+
+```cangjie
+func box(n: Int64 @ local?): ToString @ ~local {
+    n
+}
+
+main() {
+    let n: Int64 @ local! = 42
+    println(box(n).toString()) // 42
+}
+```
 
 ---
 
-## `demode` 成员变量：在 local 对象中持有普通引用
+## `demode` 成员变量与普通引用
 
-默认情况下，实例成员变量的模式与实例自身的模式一致：若 `node` 是 `Node @ local!`，则 `node.label` 的模式也是 `String @ local!`。
+实例成员变量声明只写数据类型，不能附加模式标注。默认情况下，字段继承所属实例的模式。例如，若 `node` 是 `Node @ local!`，其字符串字段 `node.label` 的类型就是 `String @ local!`。
 
-当一个 local 对象需要引用生命周期更长的普通堆对象（例如全局配置、只读缓存表）时，可以用 **`demode`** 修饰该成员变量：
-
-- `demode` 成员变量的模式**始终固定为 `@ ~local`**，不受所属实例模式影响；
-- 因此可以向其写入 `@ ~local` 值，读出的值也永远是 `@ ~local`，可以安全返回或保存；
-- 相对地，不能将非 `Copyable` 的 `@ local!` 或 `@ local?` 值赋给 `demode` 成员。
+局部对象需要保存全局配置等普通引用时，可以用 `demode` 修饰字段。该字段在初始化、读取和赋值时始终使用 `@ ~local`，不能写入非 `Copyable` 的 `@ local!` 或 `@ local?` 值。
 
 ```cangjie
-var globalTag: String = "v0.0.5"
+let globalTag: String = "release"
 
 class TempContext {
     demode var tag: String
@@ -148,68 +161,180 @@ class TempContext {
 
 func readTag(): String {
     let ctx = TempContext("ephemeral") @ local!
-    ctx.tag // 合法：demode 字段始终为 String @ ~local
+    ctx.tag // 读取 demode 字段得到 String @ ~local
+}
+
+main() {
+    println(readTag()) // release
 }
 ```
 
-同理，在容器中也可以显式标注元素为 `@ ~local`，例如 `Array<String @ ~local> @ local!`：数组壳体本身分配在 local region 中，而内部元素仍是指向普通堆字符串的引用。
+**泛型类型实参不能是模态类型**，即使是 `@ ~local` 也不能直接标在类型实参上。元组和 `VArray` 的元素类型同样只能写数据类型。
+
+若数组需要在局部区域分配，同时保留对普通对象的引用，可以定义包装类型 `Demode<T>`，使用 `Array<Demode<T>> @ local!`。下例中，数组和包装值都受局部区域约束，而 `content` 保持 `String @ ~local`，因此可以直接返回。
+
+```cangjie
+struct Demode<T> {
+    demode var content: T
+
+    init(this @ local!, x: T @ ~local) {
+        exclave { this.content = x }
+    }
+}
+
+func readTag(tag: String): String {
+    let tags: Array<Demode<String>> @ local! = [Demode<String>(tag) @ local!]
+    tags[0].content
+}
+
+main() {
+    println(readTag("example")) // example
+}
+```
 
 ---
 
-## `exclave`：向调用者的 local region 分配与返回
+## 内部与外部 `local!`
 
-每个函数都拥有独立的 local region，并在函数返回时释放。这导致两个天然限制：
-1. 函数无法直接返回在自身 local region 中创建的 `@ local!` 对象；
-2. 函数无法将自身 local region 创建的对象写入调用者传入的 `@ local!` 参数（调用者的 region 活得更久）。
+函数进入时会创建局部区域，退出前会释放该区域。对非 `Copyable` 的 `local!` 值，仅看模式还不能判断能否赋值，还要看值属于哪个区域。在 `exclave` 外，规范区分以下两种来源。
 
-**`exclave`** 专门用于解决这一问题。执行 `exclave { ... }` 时：
-1. 先释放当前函数自己的 local region；
-2. 块内新创建的 local 对象改为分配到**调用者的 local region**；
-3. 块执行完毕后直接将最后一个表达式的值返回给调用者（`exclave` 表达式自身类型为 `Nothing`）。
+| 来源 | 所属区域 | 示例 |
+|---|---|---|
+| 内部（internal） | 当前函数 | 当前函数构造的 `local!` 对象、调用其他函数得到的 `local!` 结果 |
+| 外部（external） | 调用者 | `local!` 参数（包括 `this`、`super`）及从中逐层访问的 `local!` 字段、元组元素和 `VArray` 元素 |
 
-### `exclave` 块与 `exclave` 修饰符
+在 `local!` 变量之间赋值时，左右两侧必须同为内部值或同为外部值。外部值也不能直接传给下一次调用的 `local!` 形参。下例中，`p` 属于调用者，局部变量 `s` 要求内部值，所以初始化失败。
 
 ```cangjie
-// 方式一：使用 exclave { ... } 块返回 local 对象
+func inspect(p: String @ local!) {
+    let s: String @ local! = p // 编译错误，p 是外部 local! 值
+    println(s.size)
+}
+
+main() {
+    let text: String @ local! = "hello"
+    inspect(text)
+}
+```
+
+只需读取 `p` 时，可以声明 `let s: String @ local? = p`。若要给外部 `local!` 变量、字段或 `VArray` 元素赋值，右侧也必须是外部 `local!` 值。写入目标为接口类型时，右侧类型还必须是 `class` 或 `interface`，以免把当前区域中新装箱的对象留给调用者。
+
+### 在 `exclave` 外返回值
+
+在符合函数返回类型的前提下，可以直接返回以下值。
+
+- `@ ~local` 值或实现了 `Copyable` 的值。
+- 外部 `@ local!` 值。例如，返回类型为 `String @ local!` 时，可以直接 `return p`，因为参数 `p` 原本就属于调用者。
+- `@ local?` 的参数、`this`，或从参数、`this`、`super` 逐层访问得到的 `@ local?` 字段、元组元素或 `VArray` 元素。仅给局部变量标注 `@ local?` 并不能使它满足返回条件。
+
+按规范，匹配外部 `local!` 值时，模式绑定的变量为 `local?`。若 `if`、`match` 或 `try` 表达式有任一结果分支以外部值结束，整个表达式的结果也为 `local?`。对外部值 `e` 执行 `e as T` 得到 `Option<T> @ local?`。
+
+---
+
+## `exclave` 与调用者的局部区域
+
+要返回新建的局部对象，或将新建对象写入调用者的 `local!` 参数，可以使用 `exclave { ... }`。进入该块时，当前函数的局部区域立即结束。块内的局部对象分配在调用者的区域中，所有 `local!` 值（包括原先的外部值）都按内部值处理。
+
+块执行到末尾时，函数直接将最后一个表达式的值返回给调用者。该值必须符合函数的返回类型。`exclave` 表达式本身的类型是 `Nothing`。当整个函数体只有一个 `exclave` 块时，可以简写成 `exclave func`。构造函数同样可以简写成 `exclave init`。
+
+```cangjie
 func makeSquares(n: Int64): Array<Int64> @ local! {
     exclave {
         Array<Int64>(n, { i => i * i }) @ local!
     }
 }
 
-// 方式二：使用 exclave 修饰整个函数或构造函数
 exclave func setFirst(paths: Array<String> @ local!, value: String @ local!): Unit {
     paths[0] = value
 }
 
-class Buffer {
-    var data: Array<Byte>
-    exclave init(this @ local!, size: Int64) {
-        this.data = Array<Byte>(size, repeat: 0) @ local!
-    }
+main() {
+    let squares = makeSquares(4)
+    println(squares[3]) // 9
+    let paths: Array<String> @ local! = ["old"]
+    setFirst(paths, "home")
+    println(paths[0].size) // 4
 }
 ```
 
-- 声明了 `this @ local!` 或 `this @ local?` 的构造函数**必须**使用 `exclave` 修饰。
-- `exclave` 块内不能再访问当前函数在进入 `exclave` 之前创建的局部变量（若其属于当前函数的 local region，已在进入 `exclave` 时释放），只能访问参数、`@ ~local` 值及 `Copyable` 值的副本。
+### 使用条件与限制
+
+`exclave` 关联到最内层的函数体，包括 Lambda 表达式和属性的 `get`、`set`。能否使用它取决于函数或构造函数的声明。
+
+| 声明 | 至少满足下列条件之一 |
+|---|---|
+| 函数 | 返回类型未实现 `Copyable` 且模式为 `local!` 或 `local?`，或者至少有一个未实现 `Copyable` 的 `local!` 参数（包括 `this`）。 |
+| 构造函数 | `this` 的模式为 `local!` 或 `local?`，或者至少有一个未实现 `Copyable` 的 `local!` 参数。 |
+
+- 块内可以访问参数、`@ ~local` 值和 `Copyable` 值。不能引用当前函数在块外声明的非 `Copyable` 的 `local!` 或 `local?` 局部变量和局部函数。
+- 同一函数的 `exclave` 块不能嵌套。块内的 `break` 和 `continue` 只能作用于同一块内的循环。
+- `main`、`static init`、`~init` 和 `spawn` 的主体不能使用 `exclave`。也不能在 `try`、`catch` 或 `synchronized` 块中使用所属函数的 `exclave`。规范未禁止在 `finally` 中使用，但当前编译器也会拒绝这种写法。
 
 ---
 
-## 常见误区与最佳实践
+## 实例成员与 `this` 的模式
 
-### 常见编译报错排查
+实例成员函数和 `init` 构造函数可以在参数列表首位写 `this @ m`，省略时默认为 `this @ ~local`。调用时无需额外传入 `this`。
 
-| 典型错误场景 | 原因 | 正确做法 |
-|---|---|---|
-| 将 `@ local!` 存入全局变量或普通 `class` 字段 | local 对象会在函数返回时释放，禁止逃逸 | 改用 `@ ~local` 分配，或在调用链上层持有 |
-| 直接把普通 `let s = "abc"` 写入 `Node @ local!` 的非 `demode` 字段 | `@ ~local` 不是 `@ local!` 的子类型 | 若字段意在引用普通对象，将其声明为 `demode var`；或以 `@ local!` 构造 |
-| 在普通函数内直接 `return arr`（`arr: Array<Int64> @ local!`） | `arr` 位于被调函数自己的 local region | 将构造与返回放入 `exclave { ... }`，或给函数加上 `exclave` 修饰符 |
-| 闭包捕获 `@ local!` 变量后返回该闭包 | 闭包可能比当前函数活得更久 | 限制闭包本身为 `@ local!` / `@ local?` 且不逃逸，或仅捕获 `Copyable` 值 |
-| 在 `wasm32-wasi` 上启用 `--enable-local-mode` | 当前 Wasm32 后端不支持 local region 降级 | 移除 `--enable-local-mode` 或使用 `@When[arch != "wasm32"]` 隔离 |
+- 调用实例成员函数时，接收者的模式必须是声明的 `this` 模式的子模式（含相同模式）。例如，`this @ local?` 可以接受三种模式的实例。
+- 成员函数可以仅按 `this` 模式重载。编译器在可用的候选函数中优先选择 `this` 模式与接收者完全匹配的版本，再比较其他参数的类型。
+- 覆盖实例成员函数时，`this` 模式必须与被覆盖的函数完全一致。实例属性的 `get` 和 `set` 使用属性的模式作为 `this` 模式，覆盖属性时也必须保持模式一致。
 
-### 运行时调优与工程建议
+### 构造函数与终结器
 
-- **优先在热点路径使用**：对每次请求/每帧都会分配大量短命对象（如词法分析缓冲、临时切片、中间 AST/JSON 节点）的函数收益最大；对只执行一次的初始化逻辑不必强行标注。
-- **公共 API 优先用 `@ local?`**：若工具函数只读取参数而不将其保存或返回，把参数标为 `T @ local?` 即可零成本同时服务 `@ ~local` 与 `@ local!` 调用方。
-- **控制单次 local region 上限**：运行时可通过环境变量 `cjLocalRegionMaxSize` 调整 local region 容量上限（参见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)），避免在深层递归或超大对象场景下过度占用局部区域内存。
-- **注意工具兼容性**：由于 Local Mode 仍为实验特性，使用前建议确认目标工具（如 `cjfmt` / `cjlint` / `LSPServer`）版本对新语法的解析支持，且跨包使用时保持 SDK 版本一致。
+`init` 的 `this` 模式决定所构造实例的模式。构造函数也可以仅按 `this` 模式重载。`init(this @ local!)` 和 `init(this @ local?)` 都必须在 `exclave` 中执行构造逻辑。可以把修饰符 `exclave` 写在 `init` 前，也可以像下面的第二个构造函数一样，将一个显式的 `exclave { ... }` 块作为整个函数体。
+
+```cangjie
+class Buffer {
+    var data: Array<Byte>
+
+    exclave init(this @ local!, size: Int64) {
+        this.data = Array<Byte>(size, repeat: 0) @ local!
+    }
+
+    init(this @ local?, data: Array<Byte> @ local?) {
+        exclave { this.data = data }
+    }
+}
+
+main() {
+    let buf = Buffer(8) @ local!
+    let view = Buffer(buf.data) @ local?
+    println(view.data.size) // 8
+}
+```
+
+若通过 `this(...)` 或 `super(...)` 调用其他构造函数，双方的 `this` 模式必须相同。在上述两种构造函数中，该调用必须是 `exclave` 块内的第一个表达式。主构造函数不能标注 `this` 模式，按 `this @ ~local` 处理。
+
+非 `open` 类的[终结器](../class_and_interface/class.md#class-终结器) `~init(this @ m)` 要处理该类的所有实例，因此 `m` 必须是每个 `init` 的 `this` 模式的超模式（含相同模式）。省略时默认为 `~local`。若类同时提供 `~local` 和 `local!` 构造函数，终结器必须声明为 `~init(this @ local?)`。
+
+---
+
+## 闭包捕获与其他限制
+
+函数对象不能具有 `@ local!` 模式。闭包不能直接捕获非 `Copyable` 的 `@ local!` 变量，即使闭包只在当前函数内调用。可以先声明一个 `@ local?` 别名，再由 `@ local?` 闭包捕获它。下例中，函数类型最外层的 `@ local?` 描述闭包本身。
+
+```cangjie
+main() {
+    let buf: Array<Int64> @ local! = [10, 20, 30]
+    let alias: Array<Int64> @ local? = buf
+    let count: (() -> Int64) @ local? = { => alias.size }
+    println(count()) // 3
+}
+```
+
+- 只捕获 `@ ~local` 或 `Copyable` 值时，闭包可以使用 `@ ~local`。捕获非 `Copyable` 的 `@ local?` 变量时，闭包必须是 `@ local?`。在闭包内给这种被捕获的变量重新赋值时，右侧必须是 `@ ~local`。
+- 上游规范允许在嵌套函数的 `func` 前写 `@ local?` 或 `@ ~local`。当前编译器尚不支持这种标注，需要捕获非 `Copyable` 的 `@ local?` 值时可使用上例的 Lambda 表达式。
+- `spawn` 的主体不能捕获非 `Copyable` 的 `@ local!` 或 `@ local?` 变量，返回值必须是 `@ ~local`。
+- `throw e` 和 `perform e` 中的 `e` 必须是 `@ ~local`。`@C` 函数和宏的参数与返回值也只能使用 `@ ~local`。
+
+---
+
+## 工程建议
+
+> 当前编译器尚未完整检查外部 `local!` 值的接口赋值、类型转换和终结器模式等规则。即使编译通过，也应按上述规范检查这些用法。
+
+- 对于解析缓冲区、临时数组等短期使用的对象，可先测量热点函数的分配量和内存峰值，再决定是否使用 Local Mode。
+- 只需读取参数的工具函数可优先使用 `@ local?`，方便调用者传入普通值或局部值。
+- 当前[纯仓颉运行时](../concurrency/zgc_runtime.md)中，进程内所有局部区域共享 **256 MiB** 的默认内存预算，暂不支持通过环境变量调整。处理大批量数据时，可分批调用函数，让每批临时对象随函数返回而释放。
+- 跨包使用时应保持 SDK 版本一致，并确认 `cjfmt`、`cjlint` 和语言服务器等工具支持所用的实验性语法。

@@ -1120,12 +1120,12 @@ public interface Copyable {}
 
 功能：用于标记可复制类型的空接口。
 
-local mode 的部分扩展族以 `T <: Copyable` 为约束（例如 [Array](core_package_structs.md#struct-arrayt) 的 `@local` 成员扩展），只有实现该接口的类型才能使用这些局部扩展成员。
+实现 `Copyable` 的类型可以在 `@ ~local`、`@ local!` 和 `@ local?` 之间按值转换。部分 [Array](core_package_structs.md#struct-arrayt) 扩展成员（如下面的 `fill`）要求元素类型满足 `T <: Copyable`。
 
 > **注意：**
 >
 > - 实验性 API，仅用于测试验证，规范和实现仍可能发生变化，请谨慎使用。
-> - 不支持平台：OpenHarmony。
+> - OpenHarmony 版标准库目前不提供此实验性接口。
 
 示例：
 

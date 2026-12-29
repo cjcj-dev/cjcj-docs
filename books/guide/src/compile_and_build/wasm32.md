@@ -357,7 +357,7 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 > **当前 Wasm32 运行时已知边界**
 >
-> - 不支持 [Local Mode](../local_mode/local_mode.md)（`--enable-local-mode` 在 Wasm32 目标上会被编译器显式拒绝）。
+> - Wasm32 不支持 [Local Mode](../local_mode/local_mode.md) 的局部区域分配。启用 `--enable-local-mode` 时，若同时指定 `--cfg "local_mode_api=on"`，编译器在检查选项时即报错。否则，只有在生成代码时需要局部区域支持才会报错。
 > - `wasm32-wasip2` 与 `wasm32-wasip3` 组件不支持 `--wasm-threads`；`wasm32-wasip3` 核心 Wasm 纤程在 `waitable-set` 上嵌套挂起时遵循 LIFO 恢复顺序。
 > - Wasm32 GC 为非移动、非分代、单周期同步 Mark-Sweep；线性内存按 WebAssembly 规范只增不减（回收空间留在堆内部空闲表复用，不归还宿主）。
 > - 不支持动态库运行时加载（`LoadCJLibrary`）与 `std.reflect` 动态元数据反射；`WeakRef` 弱引用清理与 post-STW `~init()` 终结器已完整可用。
