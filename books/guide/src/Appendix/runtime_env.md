@@ -2,9 +2,9 @@
 
 本节介绍 `runtime`（运行时）所提供的通用环境变量、运维日志与 GWP-Asan 检测配置。
 
-> **关于 `cjcj` 分代并发 ZGC 调优参数、编译期内嵌配置与 Wasm32 运行时**
+> **关于 `cjcj` 分代并发 ZGC、统一 M:N 调度与异步网络调优参数**
 >
-> `cjcj` 默认运行分代并发 ZGC（Generational ZGC），核心堆内存、物理页归还与并发线程调优请以 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册) 为准（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）与 `MRT_GC_LOG=1`）。
+> `cjcj` 默认运行分代并发 ZGC 与全平台统一 M:N 轻线程调度器，核心堆内存、物理页归还、并发线程、异步 I/O 后端与调试开关请同时参阅 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）、`CJCJ_IO_URING`、`CJCJ_GC_STRESS`、`CJCJ_COSTACK_KB`、`CJCJ_STACK_GUARD`、`CJCJ_POISON_SLAB` 与 `MRT_GC_LOG=1`）。
 >
 > 若希望将运行时默认配置直接内嵌到可执行文件中（无需部署时每次导出环境变量），可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。
 >
@@ -173,12 +173,39 @@ export cjProcessorNum=2
 
 ### `cjStackSize`
 
-指定仓颉线程的栈大小，支持单位为 kb（KB）、mb（MB）、gb（GB），支持设置范围为 Linux 平台下[64KB, 1GB]，Windows 平台下[128KB, 1GB]，超出范围的设置无效，仍旧使用默认值。默认值为 128KB。
+指定仓颉轻线程（`cjthread`）的栈大小，支持单位为 `kb`（`KB`）、`mb`（`MB`）、`gb`（`GB`），超出范围的设置无效并回退默认值。自 `v0.0.9` 起，全部原生平台均运行统一 M:N 轻线程调度器：支持动态扩栈的目标从较小的初始栈按需增长，不支持扩栈的目标（macOS、iOS、Android、OHOS）默认分配 8 MiB 按需分页槽且同样遵循 `cjStackSize` 配置。如需直接以纯整数 KiB 覆盖初始栈大小，也可设置 `CJCJ_COSTACK_KB`。
 
 例如：
 
 ```shell
-export cjStackSize=100kb
+export cjStackSize=256KB
+```
+
+### `cjcj` 运行时异步 I/O 与排错开关（`v0.0.9`）
+
+#### `CJCJ_IO_URING`
+
+仅在 Linux（非 Android / OHOS）平台生效，控制原生网络栈是否启用 `io_uring` 后端：
+
+- 未设置或设为 `0`：默认使用共享边缘触发 `epoll` 后端；
+- 设为 `1`：在运行时首次初始化时探测内核 `io_uring` 能力（支持 `DEFER_TASKRUN` 与 `PBUF_RING`）；若内核支持且未被 `seccomp` 禁止则启用每工作线程 `io_uring`（带 64 位 `(tag, gen, slot)` 防 ABA 多触发 `POLL_ADD` 与排空回收），否则自动安全回退至 `epoll`。
+
+```shell
+export CJCJ_IO_URING=1
+```
+
+#### `CJCJ_COSTACK_KB` 与 `CJCJ_STACK_GUARD`
+
+- `CJCJ_COSTACK_KB`：以纯整数 KiB 指定 M:N 轻线程的初始栈容量（优先级高于 `cjStackSize`）。
+- `CJCJ_STACK_GUARD`：设为 `1` 时为轻线程栈启用硬件保护页并预留 64 KiB 溢出缓冲。
+
+#### `CJCJ_GC_STRESS` 与 `CJCJ_POISON_SLAB`
+
+- `CJCJ_GC_STRESS`：设为正整数（如 `1`）时以高频率主动触发 ZGC 周期，用于并发 GC、写屏障与栈图压力测试（请勿在生产服务中开启）。
+- `CJCJ_POISON_SLAB`：设为正整数（如 `1`）时对归还后的运行时 slab 写入填充模式，辅助排查复用内存边界问题。
+
+```shell
+export CJCJ_GC_STRESS=1
 ```
 
 ### 运维日志可选配置

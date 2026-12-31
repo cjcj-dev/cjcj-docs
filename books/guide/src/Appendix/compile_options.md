@@ -620,13 +620,17 @@ $ cjc lib1.cj lib2.bc --lto=full --output-type=dylib --lto-keep-pkg-visibility="
 $ cjc lib1.cj lib2.bc --lto=full --output-type=dylib --lto-keep-pkg-visibility="" -o lib.so
 ```
 
-### `--experimental-wpd`
+### `--fwhole-program-devirt`, `--wpd`
 
-开启全程序去虚化（Whole-Program Devirtualization），基于封闭类层次信息在链接期进一步消除跨包虚调用。
+为类和接口启用封闭世界 ThinLTO 全程序去虚化（Whole-Program Devirtualization），基于封闭类/接口层次信息在链接期进一步消除跨包虚调用（稳定选项，无需 `--experimental`）。
 
 > **注意：**
 >
-> 该选项仅可与 `--experimental` 及 `--lto=thin` 组合使用。
+> 该选项必须与 `--lto=thin` 组合使用。
+
+### `--experimental-wpd`
+
+实验性全程序去虚化开关（在类函数表加载点发射类型测试），必须与 `--experimental` 及 `--lto=thin` 组合使用。新工程推荐直接使用稳定选项 `--fwhole-program-devirt`（或 `--wpd`）。
 
 ### `--lto-staticlib-format=[bitcode|native]`
 
@@ -683,6 +687,26 @@ $ LD_LIBRARY_PATH=$CANGJIE_HOME/third_party/llvm/lib:$LD_LIBRARY_PATH $CANGJIE_H
 $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 ```
 
+### `--fprofile-sample-use=<file>`
+
+使用 LLVM 采样性能剖析文件（AutoFDO）指导编译优化。可与 `-O2`/`-O3` 及 `--lto=thin` 组合使用。
+
+### `--emit-relocs`, `-q`, `--bolt-relocs`
+
+在最终 ELF 产物中保留重定位信息与符号表，供链接后二进制剖析或布局分析工具读取（`--bolt-relocs` 为 `--emit-relocs` 的别名）。
+
+> **注意：**
+>
+> 使用 BOLT 对仓颉二进制执行指令重排可能导致 GC 栈映射（StackMap）失效；如需面向 Propeller / PGO 布局保留安全栈映射，请使用下方的 `--basic-block-address-map`。
+
+### `--basic-block-sections=[labels|none]`, `--fbasic-block-sections=[labels|none]`
+
+控制是否为代码布局发射基本块地址映射元数据，可选值 `labels` 或 `none`。
+
+### `--basic-block-address-map`, `--fbasic-block-address-map`
+
+发射 `.llvm_bb_addr_map` 基本块地址映射元数据，供 Propeller / PGO 代码布局分析使用，同时保持 GC 栈映射有效。
+
 ### `--target <value>` <sup>[frontend]</sup>
 
 指定编译的目标平台的 triple。
@@ -715,17 +739,13 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 
 在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
 
-### `--target-cpu <value>`
+### `--target-cpu <value>`, `-mcpu <value>`, `-march <value>`
 
-> **注意：**
->
-> 该选项为实验性功能，使用该功能生成的二进制可能存在潜在的运行时问题，请注意使用该选项的风险。此选项必须配合 `--experimental` 选项一同使用。
-
-指定编译目标的 CPU 类型。
+指定编译目标的 CPU 类型或微架构指令集级别（自 `v0.0.9` 起为稳定选项，无需配合 `--experimental`；`-mcpu` 与 `-march` 为同义别名）。
 
 指定编译目标的 CPU 类型时，编译器在生成二进制时会尝试使用该 CPU 类型特有的扩展指令集，并尝试应用适用于该 CPU 类型的优化。为某个特定 CPU 类型生成的二进制通常会失去可移植性，该二进制可能无法在其他（拥有相同架构指令集的）CPU 上运行。
 
-该选项支持以下经过测试的 CPU 类型：
+常用可选值包括：`generic`（默认，生成该架构通用可移植指令）、`native`（自动识别当前构建机处理器并启用其全部可用扩展指令集，仅适用于在同构或兼容 CPU 上运行）、`x86-64-v2` / `x86-64-v3` / `x86-64-v4` 以及标准 LLVM 处理器名称：
 
 **x86-64 架构：**
 
@@ -2109,9 +2129,27 @@ It is resumed, a = 9
 
 ## 编译插件选项
 
+关于插件开发 SDK（`cjcj.plugin`）、生命周期钩子、`cjpm.toml` 配置与 `LSPServer` 联动，详见 [编译器插件（`cjcj.plugin`）](../compile_and_build/compiler_plugin.md)。
+
 ### `--plugin <value>` <sup>[frontend]</sup>
 
-提供编译器插件能力，但作为实验特性，仅做内部验证，暂不支持开发者自定义插件使用，否则可能报错。
+加载原生动态库（`.so` / `.dylib` / `.dll`）或沙箱化 WASI WebAssembly（`.wasm`）编译器插件。可重复指定多个插件，编译器按各插件声明的 `priority` 升序执行（同优先级按命令行传入顺序执行）。
+
+```shell
+cjc app.cj --plugin ./libcompose.so --plugin ./router.wasm -o app
+```
+
+### `--plugin-option <id>:<key>=<value>`, `--plugin-arg <id>:<key>=<value>` <sup>[frontend]</sup>
+
+向指定 ID 的编译器插件传入配置选项（`--plugin-arg` 为 `--plugin-option` 的别名）。可重复指定，同一键多次出现时以最后一次为准：
+
+- `<id>` 与 `<key>` 仅允许 ASCII 字母、数字、`_`、`.` 与 `-`；
+- `<value>` 必须非空，可以包含额外的 `:` 或 `=` 字符；
+- 生效的插件路径顺序、二进制内容哈希与排序后的选项值均会计入增量编译缓存指纹。
+
+```shell
+cjc app.cj --plugin ./compose.wasm --plugin-option cangjie.compose:metrics=true -o app
+```
 
 ## 其他功能
 

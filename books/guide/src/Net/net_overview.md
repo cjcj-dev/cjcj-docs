@@ -2,12 +2,44 @@
 
 网络通信是两个设备通过计算机网络进行数据交换的过程。通过编写软件达成网络通信的行为即为网络编程。
 
-仓颉为开发者提供了基础的网络编程功能，在仓颉标准库中，开发者可使用 std 模块下的 socket 包来实现传输层网络通信。
+仓颉为开发者提供分层的网络编程能力：标准库 `std.net` 提供传输层套接字抽象，扩展库 `stdx.net.http` 与 `stdx.net.tls` 提供应用层 HTTP、WebSocket 与 TLS 协议支持。
 
-在传输层协议中，分为不可靠传输和可靠传输两种，仓颉将其抽象为 DatagramSocket 和 StreamSocket。其中不可靠传输协议常见的是 UDP，可靠传输协议常见的是 TCP，仓颉分别将其抽象为 UdpSocket 和 TcpSocket。另外，仓颉也实现了对传输层 Unix Domain 协议的支持，并支持其通过可靠和不可靠传输两种方式进行通信。
+- **传输层（`std.net`）**：分为不可靠数据报传输与可靠字节流传输两类，分别抽象为 `DatagramSocket`（如 `UdpSocket`）和 `StreamSocket`（如 `TcpSocket`），同时支持面向连接与无连接的 Unix Domain Socket（`UnixSocket` / `UnixDatagramSocket`）。
+- **应用层（`stdx.net.http` / `stdx.net.tls`）**：支持 HTTP/1.0、HTTP/1.1、HTTP/2.0、TLS 1.2/1.3（含 TLS 1.3 session ticket）以及从 HTTP 协议升级至 WebSocket 协议的双向全双工通信。
 
-而在应用层协议中，较为常见的是 HTTP 协议，常用于开发 Web 应用程序等。当前 HTTP 协议已有多个版本，仓颉目前支持 HTTP/1.0、HTTP/1.1、HTTP/2.0。
+---
 
-另外，WebSocket 作为一种提升 Web 服务端与客户端间的通信效率的应用层协议，仓颉将其抽象为 WebSocket 对象，并支持从 HTTP 协议升级至 WebSocket 协议。
+## M:N 轻线程阻塞语义与原生异步 I/O 后端
 
-需要注意的是，仓颉的网络编程是阻塞式的。但被阻塞的是仓颉线程，阻塞中的仓颉线程会将系统线程让渡出去，因此并不会真正阻塞一个系统线程。
+仓颉网络 API 在编程模型上保持直观的同步阻塞风格，但在底层由全平台统一的 **M:N 轻线程调度器**（`cjcj-runtime`）与操作系统原生异步 I/O 设施驱动：当某条仓颉轻线程等待套接字可读/可写或超时时，调度器会将其挂起并把底层 OS 工作线程让渡给其他就绪轻线程，不会阻塞系统线程。
+
+自 `v0.0.9` 起，全部原生平台均接入纯仓颉自举运行时（`rt_net` + `rt_sched`）的原生异步网络栈与零拷贝直接套接字读写：
+
+| 平台 | 默认异步 I/O 后端 | 可选 / 专项特性 |
+|---|---|---|
+| **Linux（含 Android / OHOS）** | 共享边缘触发 **`epoll`** | 零拷贝直接 Socket 读写 + TCP 向量写（`writev`）；标准 Linux 另支持通过 `CJCJ_IO_URING=1` 启用每工作线程 **`io_uring`** 后端（采用 64 位 `(tag, gen, slot)` 防 ABA 打包、多触发 `IORING_OP_POLL_ADD` 与排空回收；内核不支持或被 seccomp 拦截时自动回退 `epoll`） |
+| **macOS / iOS** | 原生 **`kqueue`** | 零拷贝直接 Socket 读写 + TCP 向量写（`writev`） |
+| **Windows** | 重叠 Winsock **IOCP** | 原生重叠 I/O 完成端口 + 零拷贝直接 Socket 读写 |
+| **WebAssembly** | `wasi:sockets@0.2` / `0.3`（`wasm32-wasip2` / `wasm32-wasip3`） | 基于 Component Model 与异步 `waitable-set`（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
+
+---
+
+## HTTP/1.1、TLS 与真实框架性能（`v0.0.9`）
+
+`v0.0.9` 对 `stdx.net.http` 与 `stdx.net.tls` 的服务端与客户端热路径进行了系统性优化：
+
+- **HTTP/1.1 零拷贝热路径**：采用 256 字节查表（LUT）与 64 位 `headerMask` 的单趟字节切片头解析、按秒缓存的 37 字节 RFC 9110 `Date` 响应头、零分配双层时间轮（`TimerWheel`）、常用头快速索引、延迟构造头部 Map、零装箱协议枚举、小响应合并写出以及原生 TCP 缓冲池化，同时移除服务端 20k 连接数硬上限。
+- **TLS 优化**：缓存 `SSL_CTX`、采用堆外 BIO 缓冲并启用 TLS 1.3 session ticket，强化 X.509 关键扩展 fail-closed 校检。
+
+### 实测 HTTP/1.1 性能参考
+
+测试环境：AMD Ryzen 9 9950X3D（16C / 32 逻辑核），Linux WSL2 回环，静默主机，`RLIMIT_NOFILE=65535`。所有仓颉服务端使用**默认 256 MiB 堆**（无重复请求缓存、无硬编码请求头模板），与 Go 1.26.3 `net/http` 交错压测 3 轮取中位数（预热 1.5s、采样 4.0s），所有轮次错误数为 `0`：
+
+| 场景 | 并发配置 | `cjcj v0.0.9` 中位 RPS（峰值） | 对比基线 | p99 延迟对比 | RSS (MB) |
+|---|---|---:|---:|---:|---:|
+| 裸 `GET /helloworld` | `c=128 × 8t` | 774,737 (948,714) | Go 1.26.3: 146,045 (`5.30×`) | 0.72 ms vs 7.71 ms | 141.6 |
+| 裸 `GET /helloworld` | `c=512 × 8t` | 1,002,920 (1,005,921) | Go 1.26.3: 393,935 (`2.55×`) | 1.28 ms vs 12.25 ms | 185.6 |
+| 裸 `GET /helloworld` | `c=512 × 12t` | 1,104,012 (1,131,843) | Go 1.26.3: 412,331 (`2.68×`) | 2.31 ms vs 13.78 ms | 201.9 |
+| 动态变化请求（唯一 Query/Cookie/Auth/UA/动态头） | `c=128 × 8t` | 901,984 (904,146) | Go 1.26.3: 128,868 (`7.00×`) | 0.51 ms vs 9.19 ms | 149.6 |
+| 动态变化请求（唯一 Query/Cookie/Auth/UA/动态头） | `c=512 × 8t` | 924,521 (934,852) | Go 1.26.3: 369,999 (`2.50×`) | 1.51 ms vs 13.63 ms | 196.3 |
+| 零修改 `fountain/fdemo` | `c=128 × 8t` | 463,901 (464,897) | `v0.0.8` ~200k (`2.32×`) / 官方 SDK ~220k (`2.11×`) | 2.87 ms | 290.8 |

@@ -1,10 +1,46 @@
-# 版本变更日志 (`v0.0.1`–`v0.0.8`)
+# 版本变更日志 (`v0.0.1`–`v0.0.9`)
 
 本页汇总 `cjcj` 历次公开发布的核心里程碑、关键改进与后续演进方向。完整构建产物与校验和可在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases) 获取。
 
 ---
 
-## `v0.0.8`（2026-12-27 · 当前最新正式版）
+## `v0.0.9`（2026-12-31 · 当前最新正式版）
+
+`v0.0.9` 统一了全部 11 个原生目标平台的 **M:N 轻线程调度器**与**原生异步网络栈**（Linux 默认共享边缘触发 `epoll` + 可选 `io_uring`、macOS/iOS `kqueue`、Windows 重叠 Winsock IOCP），正式开放 **`cjcj.plugin` 编译器插件体系**与 `cjpm` / `LSP` 集成，重写了 **`LSPServer` 的后台异步分析管线**，并将 Local Mode 对齐至最新官方规范 `feature/modal-type`。本版本同时全面移除了标准库对外部 `libboundscheck` 的依赖，大幅提升通用 HTTP/1.1 服务与真实 Web 框架吞吐并降低尾延迟，修复 #965 及一批编译器/运行时/标准库正确性问题，并回合了 53 笔上游仓库修复。
+
+- **语言与规范**：
+  - **Local Mode 对齐官方规范**：依据官方规范 `feature/modal-type` 更新借用与生命周期检查规则（详见 [局部内存管理](../local_mode/local_mode.md)）；修复宏展开过程中丢失 local mode 后缀与显式接收者的问题。
+  - **`Extern` 互操作与内联汇编解析**：补齐 `Extern` 类型转换与动态操作的运行时降级支持；当作用域内存在用户自定义 `asm()` 函数时优先按普通函数调用解析，再回退至内联汇编语法；修复 `globalAsm` 符号引用与跨包序列化保留问题。
+- **编译器插件（`cjcj.plugin`）**：
+  - **`cjcj.plugin` 公开 SDK（Protocol v2 / ABI v1）**：开放 `on-parse`、`on-sema`、`on-chir-pre-opt`、`on-chir-post-opt` 多阶段插件接口、CHIR 改写能力与 `.cjo` 符号元数据持久化，支持原生动态库与沙箱化 WASI Wasm 模块（Wasm 宿主改为常驻进程复用）；详见 [编译器插件（`cjcj.plugin`）](../compile_and_build/compiler_plugin.md)。
+  - **`cjpm` 声明式配置与产物清单**：在 `cjpm.toml` 中通过 `[compiler-plugins]` 引入 `path`/`git` 源码插件或 `artifact`/`wasm` 预编译产物，支持 `apply-to` 包通配与自定义选项；插件包设置 `output-type = "compiler-plugin"` 即可生成带 SHA-256 校验清单（`<artifact>.plugin.json`）的插件产物。
+  - **编辑器联动**：`LSPServer` 支持运行编译器插件并直接展示诊断信息、QuickFix 修复建议与生成声明补全。
+- **编译器优化、编译速度与正确性**：
+  - **代码生成与运行性能**：按冷/热/常量分片对多 CGU 应用分级 LLVM 优化管线，引入 2 跳 CHIR 差分/区间证明消除冗余越界与溢出检查，并将 Wasm 陷阱点压缩为紧凑整数站点；扩大跨包热点泛型单态化范围、优化虚表与外层类型元数据访问、消除泛型返回 `Option<T>` 冗余堆装箱并扩大 3 指令 ZGC 读屏障内联覆盖；稳定开放 `--target-cpu`（含 `native` 与 `-mcpu`/`-march` 别名）、`--fwhole-program-devirt`（`--wpd`）ThinLTO 类/接口全程序去虚化、`--fprofile-sample-use`（AutoFDO）以及 `--basic-block-address-map` / `--emit-relocs` 等代码布局支持，并扩展 BCE、部分逃逸分析与冗余清零消除。
+  - **编译速度与宏展开**：并行化语义检查、解糖、CHIR 翻译与优化、`.cjo` 导入以及逃逸分析等阶段；POSIX 平台宏展开引擎从 `fork` 切换为 `posix_spawn`，新增宏子进程异常/超时恢复与展开结果缓存。
+  - **Wasm 与多平台 ABI 修复**：修复 `wasm32` 地址索引、读屏障降级、快速后端 UTF-8 `Rune` 编码、分配溢出检查与浏览器 JS 导出扫描（反引号标识符与 `@!` 注解），解决 MarkIt 等大型多包工程在 `wasm32-wasi`（`-O0`/`-O2`）下的编译与校验问题；修复 AArch64 栈图与调用约定、x86_64 SysV `i128`/`{i32, i32}`/单 `Bool`/`@C[packed]` ABI、`wasm32` 异常处理与 JSPI 栈切换问题；回合 15 笔上游编译器修复，并结合 `cjcj-formal`（TLA+ / CBMC / SMT / 5 平台机器码级 LLVM-MC 校验）修复多处前中后端边界缺陷。
+- **运行时（`cjcj-runtime`）**：
+  - **全平台统一 M:N 调度器**：Linux、macOS、iOS、Windows、Android 与 OHOS 全部默认运行 M:N 轻线程调度器，彻底移除历史 1:1 线程回退路径。
+  - **原生异步 I/O 后端**：Linux 默认采用共享边缘触发 `epoll` 并新增可选的 `io_uring` 后端（`CJCJ_IO_URING=1`，配备 64 位 `(tag, gen, slot)` 防 ABA 多触发 `POLL_ADD` 与排空回收）；macOS/iOS 使用原生 `kqueue`；Windows 使用重叠 Winsock IOCP。
+  - **调度器与并发 ZGC 优化**：改进空闲处理器释放、网络轮询协同、任务批量派发、唤醒合并与丢失唤醒恢复；新增空闲 `schmon` futex 自动撤防（静息 0% CPU）与确定性 cgroup/PSI 并发宽度控制器，修复 **#965**（128 并发 TCP 服务端异常退出）；并发 ZGC 新增挂起轻线程栈并发扫描、无锁对象迁移、O(1) 分级页缓存、256 MiB 堆高并发自适应共享 TLAB 回退，并修复预加载陈旧染色空指针自愈、弱引用 mark-bad 自愈、AArch64 remap 路由与退出序竞态。
+  - **跨平台汇编统一减半与平台修复**：统一 x86_64 与 AArch64 的 ELF/Mach-O 单源汇编，将 5 平台重复的 17 个原子操作、BSS 根槽与钩子分发收敛为目标无关 LLVM IR（汇编总行数由 13,740 压减至 6,944，`-49.5%`，纳入 Linux LTO），消除 Darwin 宏方言漂移并引入 5 平台 `llvm-objdump` 守卫；修复 AArch64/Darwin 栈图扫描与跨页扩栈、非栈增长目标默认 M:N 轻线程栈容量与 `cjStackSize` 生效、Windows 原生 C 回调与异常展开、并发元数据加载、`wasm32` 异常展开与线程同步及 `rt_apply` 反射 ABI；新增 `CJCJ_GC_STRESS` 环境变量；回合 13 笔上游运行时修复。
+- **标准库（`std.*`）与扩展库（`stdx.*`）**：
+  - **移除外部 `libboundscheck` 依赖**：标准库以自包含实现替代外部安全缓冲库，构建产物不再动态链接或分发 `libboundscheck.so`；第三方依赖 `pcre2` 与 `cjbind` 切换至官方 GitHub 发布源。
+  - **核心数据结构与网络零拷贝**：`std.collection.HashMap` 升级为 16 路 SWAR SwissTable SoA 布局（降低查找失配与 ZGC 扫描开销）；`String.==` 引入重叠字快路径；`std.net` 在 Linux、macOS/iOS 与 Windows 全部接入零拷贝直接 Socket 读写，Linux 与 macOS/iOS 启用 TCP 向量写（`writev`）；修复 `ConcurrentHashMap` 并发扩容死锁与 `entryView` 失效、`ThreadLocal` 探测链丢失、`ObjectPool` 无锁快路径、`Semaphore`/`ResourcePool`/`std.reflect`/`BufferedStream`/`Decimal`/`DateTime` 等边界问题，并回合 14 笔上游标准库修复。
+  - **`stdx.net.http` / `stdx.net.tls` / `stdx.encoding.json`**：HTTP/1.1 请求解析与写出采用 256 字节 LUT + 64 位 `headerMask` 零拷贝单趟解析、按秒缓存 RFC 9110 `Date` 头、零分配双层时间轮（`TimerWheel`）、常用头快速索引、延迟头部 Map、小响应合并写出与 TCP 缓冲池化，并移除服务端 20k 连接上限；修复 HTTP/2 与 WebSocket 11 项问题；TLS 缓存 `SSL_CTX`、使用堆外 BIO 缓冲并启用 TLS 1.3 session ticket，加强 X.509 fail-closed 校检；JSON DOM 与流式解析引入 16 字节展开的 8 字节 SWAR 扫描器。
+- **工具链升级**：
+  - **`LSPServer` 重写异步分析管线**：引入非阻塞版本化语义快照与后台合并分析、每脏包单次编译与未改动包缓存复用、部分语义/宏错误恢复、工程依赖图复用、确定性宏展开缓存（`CJCJ_MACRO_PURE`）以及编译器插件实时诊断与 QuickFix 支持。
+  - **`cjpm` / `cjlint` / `cjfmt` / `cjprof` / `hle`**：`cjpm` 新增 `[compiler-plugins]`、`output-type = "compiler-plugin"`、`cjpm map`（`--json`/`--cycles`/`--hotspots`）、并行重编译就绪队列并发上限与基于产物内容摘要的增量状态追踪；`cjlint` 新增 `G.TST.01..03` 测试质量规则与 `--ratchet-diff`（`--baseline`）增量门禁，支持 `asm()`/`globalAsm()`/`@CompilerPlugin`；`cjfmt` 改进多行插值、方法链续行、尾注释保留与 local mode 格式化；回合 11 笔上游修复。
+- **实测 HTTP/1.1 性能参考**（AMD Ryzen 9 9950X3D 16C/32T，Linux WSL2 回环，默认 256 MiB 堆，3 轮交错中位数，错误数 0）：
+  - 裸 `GET /helloworld`：`c=128 × 8t` 达 **`774,737 RPS`**（Go 1.26.3 的 `5.30×`，p99 `0.72 ms` vs `7.71 ms`）；`c=512 × 12t` 达 **`1,104,012 RPS`**（Go 1.26.3 的 `2.68×`，p99 `2.31 ms` vs `13.78 ms`）。
+  - 动态变化请求（唯一 Query/Cookie/Auth/UA/动态头）：`c=128 × 8t` 达 **`901,984 RPS`**（Go 1.26.3 的 `7.00×`，p99 `0.51 ms` vs `9.19 ms`）；`c=512 × 8t` 达 **`924,521 RPS`**（`2.50×`）。
+  - 零修改 `fountain/fdemo`：`c=128 × 8t` 达 **`463,901 RPS`**（`v0.0.8` 约 200k 的 `2.32×`，p99 `2.87 ms`）。
+- **兼容性提示**：所有 11 个原生目标已统一运行 M:N 调度器并移除旧 1:1 线程回退构建配置；自定义部署脚本无需再分发 `libboundscheck.so`；Local Mode 语义检查已按官方规范收紧。
+- **组件版本锚点**：`cjcj` `2247974750` · `cjcj-runtime` `414c05369f` · `cjcj-llvm` `15fa2e78cf`（LLVM 23.1.8）· `cangjie-runtime`（`stdlib/`）`931bcd90a4` · `cangjie-stdx` `653bf585dc` · `cjcj-tools` `6578cede96` · `cjcj-formal` `98e34b5bf9`。
+
+---
+
+## `v0.0.8`（2026-12-27）
 
 在 `v0.0.7` 基础上完成**全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）切换与直接仓颉调用约定（`--runtime-abi=cangjie`）**，发布**纯 ESM 浏览器端双模式 Wasm 编译器 SDK（`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`）**，新增 **WASI 0.3 异步组件目标（`wasm32-wasip3`，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`）**，引入 **仓颉内联汇编语法 `asm(...)` 与 `globalAsm(...)`、`--freestanding` 无运行时编译模式、`@RuntimeFn` 与 `--target-features`**，并通过 **40,955 例核心 HLT 测试集**与 **55 项 `N=7` 交错基准测试**验证。
 
@@ -141,9 +177,9 @@
 
 ## 演进路线展望
 
-面向 `v0.0.9` 及后续版本，研发重点将围绕以下方向持续推进：
+面向 `v0.0.10` 及后续版本，研发重点将围绕以下方向持续推进：
 
-1. **纯仓颉自举运行时（`cjcj-runtime`）全量切换**：在现有 7 个纯仓颉包与 Wasm32 `rt_wasm` 默认启用的基础上，继续推进 `rt_zgc`、`rt_sched` 与安全区（saferegion）同步原语的原生平台全量切换，并扩展至 macOS、Windows 与 ARM64 目标。
-2. **WASI 0.3 服务端组件与纯仓颉 `rt_wasm` 热循环优化**：跟进 WASI 0.3 `wasi:http/incoming-handler` 服务端世界与引擎级组件栈切换，持续优化 `rt_wasm` 标记-清除热路径与浏览器端增量 `.cjo` 缓存。
-3. **定向性能打磨与代码生成优化**：补齐长文本 `String` 子串搜索 SIMD 快路径与环形引用分配屏障优化，继续深化泛型枚举/元组拆箱与跨模块 ThinLTO 去虚化。
-4. **Local Mode 与上游同步**：持续完善复杂泛型与工具链（`cjfmt` / `LSPServer`）的模态协同，扩大 `gc_opt_differential` 与 HLT 自动化回归覆盖面。
+1. **编译器插件生态与工具链协同**：持续扩展 `cjcj.plugin` IR 改写原语与跨包增量粒度，完善 `LSPServer` 的跨文件重构、宏诊断体验与多平台工具链覆盖。
+2. **原生异步 I/O 与高并发 ZGC 深度优化**：继续打磨 Linux `io_uring` 与跨平台 M:N 调度器在多核高连接密度下的尾延迟表现，推进 ZGC 并发标记/转移与自适应堆伸缩策略。
+3. **WASI 0.3 服务端组件与浏览器编译器 SDK**：跟进 WASI 0.3 `wasi:http/incoming-handler` 服务端世界与引擎级组件栈切换，优化纯仓颉 `rt_wasm` 回收热路径与浏览器端增量 `.cjo` 缓存。
+4. **代码生成与形式化验证闭环**：深化跨模块 ThinLTO / PGO / AutoFDO 与代码布局优化，持续扩大 `cjcj-formal` 对编译器语义、优化 Pass 与运行时并发协议的形式化验证覆盖面。
