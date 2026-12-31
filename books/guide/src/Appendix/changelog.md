@@ -1,10 +1,40 @@
-# 版本变更日志 (`v0.0.1`–`v0.0.9`)
+# 版本变更日志 (`v0.0.1`–`v0.0.10`)
 
 本页汇总 `cjcj` 历次公开发布的核心里程碑、关键改进与后续演进方向。完整构建产物与校验和可在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases) 获取。
 
 ---
 
-## `v0.0.9`（2026-12-31 · 当前最新正式版）
+## `v0.0.10`（当前版本）
+
+`wasm32-js` 改由 JavaScript 直接驱动，接入方式类似 Go 的 `wasm_exec.js` 和 Emscripten 生成的脚本。编译器新增优化报告和 JSON 诊断 v2，增量编译可在导入包接口未变时提前结束依赖检查。
+
+- **WebAssembly**：生成的 `.mjs` 与浏览器编译器 SDK 直接提供原生 `cj.*` 宿主 ABI，`wasm32-js` 产物的 `wasi_snapshot_preview1` 导入数为 **0**。`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 仍分别使用标准 WASI Preview 1、0.2、0.3 接口，详见 [Wasm32 开发指南](../compile_and_build/wasm32.md)。
+- **编译器与工具链**：
+  - [`--opt-remarks`](compile_options.md#--opt-remarkspath) 报告 CHIR 的优化决策及原因。[`--diagnostic-format=json`](compile_options.md#--diagnostic-formatdefaultnocolorjson-frontend) 保留原有字段，增加 UTF-8 字节范围、结构化修复建议和关联错误数。
+  - [`.cjo` 增量编译](cjo_artifacts.md#增量编译的提前截止)分别记录签名与导出函数体的哈希，避免仅修改包内实现时重复分析下游依赖。
+  - [`cjpm map`](../../tools/cmd-tools/cjpm_manual.html#map) 增加工作区文件索引，[`cjpm show`](../../tools/cmd-tools/cjpm_manual.html#show) 查询符号签名与可能的调用位置。[`cjlint --ratchet-diff`](../../tools/cmd-tools/cjlint_manual.html#增量检查) 支持按 Git 改动行筛选报告。
+- **运行时与网络**：[Linux `io_uring`](../Net/net_overview.md) 支持按逻辑处理器分片（Per-P）、`SINGLE_ISSUER|DEFER_TASKRUN`、`SO_REUSEPORT` 和固定缓冲区注册。HTTP/1.1 按连接复用请求头解析缓冲区，预编码常用响应头。
+- **标准库与扩展库**：`HashSet` 使用 16 路 SwissTable，按组比较控制字节。字符串查找和 JSON 转义用 SWAR 一次检查多个字节。`JsonTape` 支持直接读取扁平节点数组，`URL.parse` 可单趟解析路径与查询串。
+- **跨平台修复**：按 32 位与 64 位目标的整数宽度、对象头大小和实际对齐要求生成代码，修复 `wasm32` 结构体复制时字段被清零的问题。浏览器编译器在连续编译时清理旧源码、临时 IR 和编译状态，失败后也能释放资源。
+
+### 性能实测
+
+下表列出各项优化在对应基准中的结果。倍数为优化前后耗时之比，百分比注明所测指标。
+
+| 优化 | 测试场景 | 结果 |
+|---|---|---:|
+| [自举编译器静态 PGO](../compile_and_build/llvm23_opt.md#v0010-编译与代码生成优化) | 编译 `basic`、`utils`、`lex` 三个包，统计节省的时间比例 | **+5.43%** |
+| [HTTP/1.1 零分配复用池](../Net/net_overview.md#http11-长连接复用v0010) | Keep-Alive 请求吞吐量 | **+47.2%** |
+| [Flat JSON Tape](../../api/stdx/encoding/json/json_package_overview.html) | JSON 解析 | **4×** |
+| SWAR JSON | 字符串与整数序列化 | **1.75–1.99×** |
+| URL / Query 单趟扫描 | 解析带查询串的请求目标 | **1.71×** |
+| SwissTable / SWAR | 集合与字符串操作 | 最高 **6.9×** |
+| 有界下标循环版本化 | 按掩码计算下标并查表 | **1.83×** |
+| 小整数幂特化 | 计算 `x ** 2 + x ** 3` | **1.20×** |
+
+---
+
+## `v0.0.9`（2026-12-31）
 
 `v0.0.9` 统一了全部 11 个原生目标平台的 **M:N 轻线程调度器**与**原生异步网络栈**（Linux 默认共享边缘触发 `epoll` + 可选 `io_uring`、macOS/iOS `kqueue`、Windows 重叠 Winsock IOCP），正式开放 **`cjcj.plugin` 编译器插件体系**与 `cjpm` / `LSP` 集成，重写了 **`LSPServer` 的后台异步分析管线**，并将 Local Mode 对齐至最新官方规范 `feature/modal-type`。本版本同时全面移除了标准库对外部 `libboundscheck` 的依赖，大幅提升通用 HTTP/1.1 服务与真实 Web 框架吞吐并降低尾延迟，修复 #965 及一批编译器/运行时/标准库正确性问题，并回合了 53 笔上游仓库修复。
 
@@ -176,8 +206,6 @@
 ---
 
 ## 演进路线展望
-
-面向 `v0.0.10` 及后续版本，研发重点将围绕以下方向持续推进：
 
 1. **编译器插件生态与工具链协同**：持续扩展 `cjcj.plugin` IR 改写原语与跨包增量粒度，完善 `LSPServer` 的跨文件重构、宏诊断体验与多平台工具链覆盖。
 2. **原生异步 I/O 与高并发 ZGC 深度优化**：继续打磨 Linux `io_uring` 与跨平台 M:N 调度器在多核高连接密度下的尾延迟表现，推进 ZGC 并发标记/转移与自适应堆伸缩策略。

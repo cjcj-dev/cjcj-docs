@@ -124,4 +124,4 @@ LSP 客户端可在 `initialize` 请求中同时提供标准的 `InitializeParam
 
 会话期间可通过 `workspace/didChangeConfiguration` 动态更新 `lang`（`auto` / `zh` / `en`）或 `compilationDatabase`；语言切换后新产生的日志、诊断标签与提示文本立即采用新语言，LSP 方法名、JSON 字段名、枚举值与诊断 `severity` 保持稳定。
 
-当前语法与语义服务全面覆盖 `v0.0.9` 语言与编译扩展，包括内联汇编 `asm(...)` 与顶层 `globalAsm(...)`、`@RuntimeFn`、`@CompilerPlugin`、`@JS[...]`、`@C[align]` / `@C[packed]` 以及对齐最新官方规范的 Local Mode（`@local`）。
+语言服务器支持的语法与编译扩展包括内联汇编 `asm(...)` 与顶层 `globalAsm(...)`、`@RuntimeFn`、`@CompilerPlugin`、`@JS[...]`、`@C[align]` / `@C[packed]` 以及对齐最新官方规范的 Local Mode（`@local`）。

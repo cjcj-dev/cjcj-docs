@@ -181,14 +181,14 @@ export cjProcessorNum=2
 export cjStackSize=256KB
 ```
 
-### `cjcj` 运行时异步 I/O 与排错开关（`v0.0.9`）
+### `cjcj` 运行时异步 I/O 与排错开关
 
 #### `CJCJ_IO_URING`
 
 仅在 Linux（非 Android / OHOS）平台生效，控制原生网络栈是否启用 `io_uring` 后端：
 
 - 未设置或设为 `0`：默认使用共享边缘触发 `epoll` 后端；
-- 设为 `1`：在运行时首次初始化时探测内核 `io_uring` 能力（支持 `DEFER_TASKRUN` 与 `PBUF_RING`）；若内核支持且未被 `seccomp` 禁止则启用每工作线程 `io_uring`（带 64 位 `(tag, gen, slot)` 防 ABA 多触发 `POLL_ADD` 与排空回收），否则自动安全回退至 `epoll`。
+- 设为 `1`：启动时探测内核支持的 `io_uring` 模式和缓冲区注册能力。若内核不支持 `io_uring` 或 `seccomp` 禁止创建环，运行时回退至 `epoll`。分片和固定缓冲区的使用条件见[网络编程概述](../Net/net_overview.md#linux-上的-per-p-io_uring)。
 
 ```shell
 export CJCJ_IO_URING=1

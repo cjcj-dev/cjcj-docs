@@ -8,10 +8,16 @@
 
 - **`cjdb` 基于 LLDB 23 并内置 Python 3.11**：升级至 LLVM / LLDB 23.1.8，随 SDK 打包独立 Python 3.11 运行时并配置可重定位 RPATH（Linux 使用 `$ORIGIN/../lib`），无需依赖宿主系统的 Python 3.11。
 - **默认使用 LLD 链接器并移除 `libboundscheck` 依赖**：`cjc` 与 `cjpm` 默认采用 LLD 链接，运行时不再依赖外部 `libboundscheck`。
-- **Wasm32 支持**：`cjpm` 支持通过 `--target=wasm32-wasi`、`--target=wasm32-wasip2`（WASI 0.2 组件）、`--target=wasm32-wasip3`（WASI 0.3 异步组件）与 `--target=wasm32-js` 搭配 `cjcj-stdx-0.0.8-wasm.zip` 构建 WebAssembly 工程（见 [WebAssembly (Wasm32) 开发指南](../guide/compile_and_build/wasm32.html)）。
+- **Wasm32 支持**：`cjpm` 支持通过 `--target=wasm32-wasi`、`--target=wasm32-wasip2`（WASI 0.2 组件）、`--target=wasm32-wasip3`（WASI 0.3 异步组件）与 `--target=wasm32-js` 搭配 `cjcj-stdx-0.0.10-wasm.zip` 构建 WebAssembly 工程（见 [WebAssembly (Wasm32) 开发指南](../guide/compile_and_build/wasm32.html)）。
 - 原生目标可通过 `--experimental --enable-local-mode` 启用[局部内存管理（Local Mode）](../guide/local_mode/local_mode.html)，包括交叉编译到 OpenHarmony 的场景。库中的条件编译开关 `--cfg "local_mode_api=on"` 按需设置。
 - **随包集成 `cjbind`（`v0.4.0`）与 `cjcompat`**：包含 C 头文件到仓颉 FFI 绑定生成工具 `cjbind` 与包兼容性检查工具 `cjcompat`。
 - **`cjc` 扩展选项**：支持 `--time-trace`、`--target-cpu`、`--target-features`、`--freestanding`、`--runtime-abi=cangjie`、`--enable-local-mode`、`--target=wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`、`--wasm-*` 及 `CJCJ_VERIFY_IR=1` 等选项，详见 [LLVM 23 后端与编译优化](../guide/compile_and_build/llvm23_opt.html)。
+
+## 查看工作区与检查改动
+
+- 用 [`cjpm map`](cmd-tools/cjpm_manual.md#map) 查看文件、包依赖和符号索引，用 [`cjpm show`](cmd-tools/cjpm_manual.md#show) 查询签名与可能的调用位置。
+- 用 [`cjlint --ratchet-diff`](cmd-tools/cjlint_manual.md#增量检查) 按 Git 改动行筛选问题。与既有 JSON 报告比较时，使用 `--baseline`。
+- 用 [`cjc --opt-remarks`](../guide/Appendix/compile_options.html#--opt-remarkspath) 查看优化报告。编辑器和脚本可通过 `--diagnostic-format=json` 读取 JSON 诊断 v2。
 
 ## 工具链输出语言
 

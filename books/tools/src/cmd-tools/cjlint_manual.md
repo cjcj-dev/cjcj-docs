@@ -28,14 +28,18 @@ Options:
    -m <value>              Directory path where the modules directory is located, it can be absolute path or relative path to the executable file
                                eg: ./cjlint -f fileDir -m .
    --import-path <value>   Add .cjo search path
+   --ratchet-diff <base>   Fail on findings on lines changed since a Git ref or compare a JSON report
+   --baseline <file>       Compare findings with a previous JSON report
    --lang=<auto|zh|en>     Select terminal language
 ```
 
-## 输出语言与 v0.0.8 语法
+## 输出语言与语法支持
 
 `--lang=<auto|zh|en>` 也可写作 `--lang <auto|zh|en>`。显式参数优先于 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`；`auto` 在 Windows 上继续尝试 UI 语言，无法判断时使用英文。终端告警文本可以本地化，但 JSON/CSV 报告的字段名、规则编号和诊断 `severity` 保持稳定。`--` 后的内容不再解析为 `cjlint` 选项。
 
-v0.0.8 的语法检查器接受内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local`。这些构造会进入正常的语法和规则检查流程，不会因为属于 v0.0.8 语法而被当作未知输入。
+`cjlint` 支持内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@CompilerPlugin`、`@JS[...]`、`@C[align]` 与 `@local`。
+
+## 指定检查目录与输出格式
 
 `cjlint -f` 指定检查目录。
 
@@ -93,6 +97,24 @@ cjlint --import-path fileDir
 # 若需要指定多个路径，则在 "" 中以空格相隔
 cjlint --import-path "fileDir1 fileDir2"
 ```
+
+## 增量检查
+
+在 Git 仓库中，用 `--ratchet-diff <base>` 只报告起始行落在改动范围内的问题。基准可以是分支名、标签或提交哈希。
+
+```shell
+cjlint -f src --ratchet-diff HEAD -o report.json
+```
+
+以上命令检查相对 `HEAD` 的暂存区和工作区改动，也包括未被 Git 忽略的未跟踪源码。若存在符合条件的问题或无法解析基准，命令返回非零退出码。要在 CI 中检查整个分支的改动，可将 `HEAD` 替换为分支起点的提交哈希。
+
+若要与上次扫描结果比较，可指定 JSON 基线报告，只输出新增问题：
+
+```shell
+cjlint -f src --baseline previous.json -o new.json
+```
+
+`--ratchet-diff` 的参数若指向已有普通文件，也按 JSON 基线报告处理。
 
 ## 规则级告警屏蔽
 

@@ -17,10 +17,29 @@
 
 | 平台 | 默认异步 I/O 后端 | 可选 / 专项特性 |
 |---|---|---|
-| **Linux（含 Android / OHOS）** | 共享边缘触发 **`epoll`** | 零拷贝直接 Socket 读写 + TCP 向量写（`writev`）；标准 Linux 另支持通过 `CJCJ_IO_URING=1` 启用每工作线程 **`io_uring`** 后端（采用 64 位 `(tag, gen, slot)` 防 ABA 打包、多触发 `IORING_OP_POLL_ADD` 与排空回收；内核不支持或被 seccomp 拦截时自动回退 `epoll`） |
+| **Linux（含 Android / OHOS）** | 共享边缘触发 **`epoll`** | 零拷贝直接 Socket 读写与 TCP 向量写（`writev`）。标准 Linux 可选 `io_uring`，见下文。 |
 | **macOS / iOS** | 原生 **`kqueue`** | 零拷贝直接 Socket 读写 + TCP 向量写（`writev`） |
 | **Windows** | 重叠 Winsock **IOCP** | 原生重叠 I/O 完成端口 + 零拷贝直接 Socket 读写 |
 | **WebAssembly** | `wasi:sockets@0.2` / `0.3`（`wasm32-wasip2` / `wasm32-wasip3`） | 基于 Component Model 与异步 `waitable-set`（详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)） |
+
+---
+
+## Linux 上的 Per-P `io_uring`
+
+在 Linux 上，可用 [`CJCJ_IO_URING=1`](../Appendix/runtime_env.md#cjcj_io_uring) 启用 `io_uring`。默认后端仍为 `epoll`。Android 和 OHOS 不使用此开关。
+
+`v0.0.10` 的 `rt_net` 支持按调度器的逻辑处理器（P）分片。每个分片维护独立的提交队列和完成队列，通过 `SO_REUSEPORT` 让多个监听套接字在同一端口接收连接。
+
+- **任务处理**：优先使用 `SINGLE_ISSUER|DEFER_TASKRUN`，由提交线程集中处理完成事件。内核不支持时，依次尝试 `COOP_TASKRUN` 和基础模式。若无法创建环，则回退到 `epoll`。
+- **固定缓冲区**：内核支持时，可为环注册一组固定缓冲区（fixed buffers），按索引提交读写请求。缓冲区仍在使用时不能注销。
+
+## HTTP/1.1 长连接复用（`v0.0.10`）
+
+`stdx.net.http` 为每条连接保留一个 `RequestScratch`，复用控制头解析所需的临时空间。请求字段保存在独立快照中，后续请求不会覆盖已交给应用的字段。响应端复用预编码的状态行和连接头，直接写出自动生成的 `Content-Length`。
+
+零分配指请求头解析时的临时空间复用。应用代码和按需构造的 `HttpHeaders` 仍可能分配内存。HTTP/1.1 Keep-Alive 基准的吞吐量提高了 **47.2%**。
+
+对于 `/search?q=cjcj&page=2` 这类请求目标，`URL.parse` 在一次扫描中解析路径与查询串，基准加速 **1.71×**。包含片段标记或反斜杠时仍使用完整解析流程。
 
 ---
 

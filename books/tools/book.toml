@@ -14,7 +14,7 @@ default-theme = "light"
 preferred-dark-theme = "navy"
 site-url = "/tools/"
 git-repository-url = "https://github.com/cjcj-dev/cjcj-docs"
-edit-url-template = "https://github.com/cjcj-dev/cjcj-docs/edit/main/books/tools/{path}"
+edit-url-template = "https://github.com/cjcj-dev/cjcj-docs/edit/master/books/tools/{path}"
 additional-css = ["theme/custom.css", "theme/book-switcher.css"]
 additional-js = ["theme/book-switcher.js"]
 

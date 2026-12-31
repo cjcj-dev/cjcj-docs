@@ -86,7 +86,7 @@
 | `cjStackSize` | 支持扩栈目标按需动态增长；非扩栈目标（macOS / iOS / Android / OHOS）默认分配 8 MiB 按需分页槽 | 单个 `cjthread` 轻量级协程栈大小（带单位如 `128KB`、`1MB`）；`v0.0.9` 起在非扩栈目标上同样生效。 |
 | `CJCJ_COSTACK_KB` | 未设置 | 直接以纯整数 KiB 覆盖初始 M:N 轻线程栈容量（优先级高于 `cjStackSize`）。 |
 | `CJCJ_STACK_GUARD` | `0`（关闭） | 设为 `1` 时为轻线程栈启用保护页并预留 64 KiB 栈溢出缓冲。 |
-| `CJCJ_IO_URING` | 未设置（默认使用共享边缘触发 `epoll`） | 仅 Linux（非 Android / OHOS）生效：设为 `1` 在内核支持且未被 seccomp 禁止时启用每工作线程 `io_uring` 异步网络后端；设为 `0` 显式禁用。 |
+| `CJCJ_IO_URING` | 未设置（默认使用共享边缘触发 `epoll`） | 仅 Linux（非 Android / OHOS）生效。设为 `1` 时尝试启用 [`io_uring`](../Net/net_overview.md#linux-上的-per-p-io_uring)，设为 `0` 时禁用。 |
 | `CJ_SOF_SIZE` | 运行时默认（32） | 栈溢出检测与异常栈折叠层数微调。 |
 | `MRT_STACK_CHECK` | 默认 | 协程栈检查诊断开关。 |
 

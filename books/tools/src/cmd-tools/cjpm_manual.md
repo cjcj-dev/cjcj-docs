@@ -4,26 +4,28 @@
 
 `cjpm(Cangjie Project Manager)` 是仓颉语言的项目管理工具，用于对仓颉项目模块系统进行管理与维护，涵盖模块初始化、依赖检查与更新等操作。它提供统一的编译入口，支持增量编译、并行编译等，支持自定义编译命令。
 
-> **`cjcj v0.0.8` 中的 `cjpm` 说明**
+> **`cjcj v0.0.10` 中的 `cjpm` 说明**
 >
 > - **默认 LLD 链接器**：`cjcj` 工具链默认使用 LLD 链接器并移除外部 `libboundscheck` 依赖，无需在 `cjpm.toml` 中额外配置外部安全库路径。
-> - **WebAssembly (`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`) 工程**：安装对应宿主平台的 `*-wasm` SDK（或叠加 WASI 0.2 / 0.3 工具链层）后，可通过 `cjpm build --target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 或 `--target=wasm32-js` 交叉构建 Wasm 产物，并在 `cjpm.toml` 的 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-0.0.8-wasm.zip` 扩展库，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
+> - **WebAssembly (`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`) 工程**：安装对应宿主平台的 `*-wasm` SDK 后，可通过 `cjpm build --target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 或 `--target=wasm32-js` 交叉构建 Wasm 产物，并在 `cjpm.toml` 的 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-0.0.10-wasm.zip` 扩展库，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
 > - 所有原生目标均可在 `cjpm.toml` 的 `compile-option` 中传入 `--experimental --enable-local-mode`，包括交叉编译到 OpenHarmony（`*-ohos`）的场景。OHOS 宿主版编译器目前不提供此选项，Wasm32 目标不支持局部区域分配。库接口的条件编译选项 `--cfg "local_mode_api=on"` 另见[局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)。
 
 ## 输出语言
 
 `cjpm` 支持 `--lang=<auto|zh|en>`（或 `--lang <auto|zh|en>`），例如 `cjpm --lang=zh build`。显式参数优先于环境变量；`auto` 依次检查 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`，Windows 再使用 UI 语言，无法判断时使用英文。该设置只影响终端帮助、日志和诊断文本，JSON 等机器可读输出的字段名、枚举值与 `severity` 保持稳定。`--` 后的参数不再按 `cjpm` 选项解析。
 
-## v0.0.8 编译目标与选项
+## v0.0.10 编译目标与选项
 
-`cjpm build` 和 `cjpm test` 将 `--target` 与包配置中的 `compile-option` 传递给 `cjc`。除 `wasm32-wasi` 外，v0.0.8 支持 `wasm32-wasip2`（WASI 0.2 组件）和 `wasm32-wasip3`（WASI 0.3 异步组件）：
+`cjpm build` 和 `cjpm test` 将 `--target` 与包配置中的 `compile-option` 传递给 `cjc`。`*-wasm` SDK 同时支持 `wasm32-js`（JavaScript 宿主）、`wasm32-wasi`（WASI Preview 1）、`wasm32-wasip2`（WASI 0.2 组件）和 `wasm32-wasip3`（WASI 0.3 异步组件）：
 
 ```shell
+cjpm build --target=wasm32-js
+cjpm build --target=wasm32-wasi
 cjpm build --target=wasm32-wasip2
 cjpm build --target=wasm32-wasip3
 ```
 
-需要传递新编译选项时，将其写入入口模块适用的 `compile-option` 或 `override-compile-option`，例如 `--freestanding`、`--runtime-abi=cangjie`、`--target-features=<features>`、`--wasm-async`、`--wasm-wit=<path>` 与 `--wasm-world=<name>`。WASI 0.2/0.3 组件还需要对应的 WASI 工具链叠加层；选项约束以 [`cjc` 编译选项](../../guide/Appendix/compile_options.html)为准。
+需要传递新编译选项时，将其写入入口模块适用的 `compile-option` 或 `override-compile-option`，例如 `--freestanding`、`--runtime-abi=cangjie`、`--target-features=<features>`、`--wasm-async`、`--wasm-wit=<path>` 与 `--wasm-world=<name>`。选项约束以 [`cjc` 编译选项](../../guide/Appendix/compile_options.html)为准。
 
 ## 使用说明
 
@@ -40,6 +42,8 @@ Available subcommands:
   check            Check the dependencies
   update           Update cjpm.lock
   tree             Display the package dependencies in the source code
+  map              Generate a workspace map of packages, symbols, cycles and hotspots
+  show             Show symbol definitions, signatures and callers
   build            Compile the current module
   run              Compile and run an executable product
   test             Unittest a local package or module
@@ -107,6 +111,8 @@ Available options:
 |[`check`](#check)|检查项目中所需的依赖项|
 |[`update`](#update)|更新远程依赖信息|
 |[`tree`](#tree)|可视化展示仓颉源码中的包依赖关系|
+|[`map`](#map)|列出工作区文件、包依赖、符号与代码热点|
+|[`show`](#show)|查询符号定义、签名与可能的调用位置|
 |[`build`](#build)|构建当前仓颉项目|
 |[`run`](#run)|运行当前项目构建出的可执行产物|
 |[`test`](#test)|编译并运行单元测试用例|
@@ -281,6 +287,28 @@ cjpm tree success
     └── a.doo 1.3.0 （.../src/doo）
 cjpm tree success
 ```
+
+### map
+
+在项目根目录执行 `cjpm map` 可直接扫描工作区源码，无需构建项目。`--cycles` 列出循环依赖，`--hotspots` 按代码规模、分支复杂度和包耦合度列出热点。这里的热点来自静态分析，与运行时耗时无关。
+
+```shell
+cjpm map --cycles --hotspots --limit 5
+cjpm map --json --no-tests > map.json
+```
+
+JSON 输出包含文件列表、包依赖边、循环依赖、符号索引与热点排行。`--no-tests` 排除 `*_test.cj` 文件。
+
+### show
+
+`cjpm show <symbol>` 支持简单名称、成员名和包限定名，并列出匹配的重载。以 `lib` 包中 `Box` 类型的 `read` 方法为例：
+
+```shell
+cjpm show Box.read --sig
+cjpm show lib.Box.read --callers --json
+```
+
+`--sig` 在文本输出中只显示签名。`--callers` 按简单名称查找可能的调用位置，跳过注释与字符串，不区分接收者类型和重载。JSON 输出中的 `definitions` 列出定义与签名，`callers` 列出候选调用位置。与 `map` 一样，可用 `--no-tests` 排除测试文件。
 
 ### build
 

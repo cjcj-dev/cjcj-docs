@@ -2651,6 +2651,44 @@ main() {
 正常转义的字符串: "Hello \u0026 World <测试>"
 ```
 
+## class JsonTape
+
+```cangjie
+public class JsonTape {
+    public static func parse(text: String): JsonTape
+    public func root(): JsonTapeValue
+}
+```
+
+`JsonTape` 保留原始文本，并将每个 JSON 值记录为一个 16 字节的节点。所有节点存放在同一个数组中，无需为每个值单独创建对象。文档只读，可在线程间共享。
+
+`parse` 按 RFC 8259 解析文本。输入不符合规范时抛出 `JsonException`。`root()` 返回根节点的只读视图 `JsonTapeValue`。
+
+```cangjie
+import stdx.encoding.json.*
+
+main() {
+    let doc = JsonTape.parse(#"{"items":[2,3,5]}"#)
+    if (let Some(items) <- doc.root().get("items")) {
+        for (item in items.elements()) {
+            println(item.asInt())
+        }
+    }
+}
+```
+
+### JsonTapeValue 的常用操作
+
+| 操作 | 说明 |
+|---|---|
+| `kind()` | 返回节点的 [JsonKind](encoding_json_package_enums.md#enum-jsonkind)。 |
+| `get(key)` | 查找对象成员。键不存在时返回 `None`，同名键重复出现时返回最后一个值。 |
+| `size` | 返回数组元素数或对象成员数，重复的键分别计数。 |
+| `elements()`、`members()` | 分别遍历数组元素和对象的键值对。 |
+| `asBool()`、`asInt()`、`asFloat()`、`asString()` | 分别读取布尔值、整数、数值和字符串。`asFloat()` 也接受整数。 |
+
+对不匹配的节点类型执行操作会抛出 `JsonException`。
+
 ## class JsonValue
 
 ```cangjie

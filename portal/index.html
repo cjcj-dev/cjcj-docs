@@ -129,10 +129,10 @@
         <h1 class="title">cjcj 文档</h1>
 
         <p>
-            欢迎阅读 <code>cjcj</code> 文档（当前最新正式版 <code>v0.0.9</code>）。<code>cjcj</code> 是仓颉编程语言的自举实现，包含纯仓颉编译器前端、LLVM 23 代码生成后端、全平台统一 M:N 轻线程调度与原生异步网络栈、分代并发 ZGC 纯仓颉运行时（<code>cjcj-runtime</code>）以及 <code>cjcj.plugin</code> 编译器插件体系。
+            <code>cjcj</code> 是仓颉编程语言的自举实现，包含纯仓颉编译器前端、LLVM 23 代码生成后端、全平台统一 M:N 轻线程调度与原生异步网络栈、分代并发 ZGC 纯仓颉运行时（<code>cjcj-runtime</code>）以及 <code>cjcj.plugin</code> 编译器插件体系。
         </p>
         <p>
-            如果你只想查阅标准库与扩展库接口，可以直接访问 <a href="api/index.html">cjcj API 参考文档</a>。
+            <a href="guide/Appendix/changelog.html">v0.0.10 变更日志</a> · <a href="guide/compile_and_build/wasm32.html"><code>wasm32-js</code></a> 由 JavaScript 通过 <code>cj.*</code> 直接驱动，无需 WASI 适配层。用 <a href="guide/Appendix/compile_options.html#--opt-remarkspath"><code>--opt-remarks</code></a> 查看优化决策，用 <a href="guide/Appendix/compile_options.html#--diagnostic-formatdefaultnocolorjson-frontend">JSON 诊断 v2</a> 获取修复建议。<a href="guide/Appendix/cjo_artifacts.html#增量编译的提前截止">增量编译</a>可跳过接口和导出函数体均未变化的依赖。
         </p>
 
         <h2 id="learning">学习仓颉<a class="anchor" href="#learning" aria-label="本节链接">§</a></h2>
@@ -151,17 +151,17 @@
 
         <h3 id="api">标准库与扩展库（std / stdx）<a class="anchor" href="#api" aria-label="本节链接">§</a></h3>
         <p>
-            包含完整的 <a href="api/std/std_module_overview.html">std 标准库</a>（40 个包）与 <a href="api/stdx/libs_overview.html">stdx 扩展库</a>（31 个包）接口说明，涵盖集合、并发、I/O、正则、网络、编解码、加解密与单元测试等模块。直接浏览：<a href="api/index.html">cjcj API 参考手册</a>。
+            <a href="api/index.html">cjcj API 参考手册</a>包含 <a href="api/std/std_module_overview.html">std 标准库</a>（40 个包）与 <a href="api/stdx/libs_overview.html">stdx 扩展库</a>（31 个包）接口说明，涵盖集合、并发、I/O、正则、网络、编解码、加解密与单元测试等模块。只读解析 JSON 可使用 <a href="api/stdx/encoding/json/json_package_api/encoding_json_package_classes.html#class-jsontape"><code>JsonTape</code></a>。
         </p>
 
         <h3 id="tools">工具指南<a class="anchor" href="#tools" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="tools/index.html">cjcj 工具指南</a>汇总了 <code>cjcj</code> 命令行开发工具链的使用手册，包括包管理工具 <a href="tools/cmd-tools/cjpm_manual.html"><code>cjpm</code></a>、调试器 <a href="tools/cmd-tools/cjdb_manual.html"><code>cjdb</code></a>、格式化工具 <a href="tools/cmd-tools/cjfmt_manual.html"><code>cjfmt</code></a>、静态检查工具 <a href="tools/cmd-tools/cjlint_manual.html"><code>cjlint</code></a>、覆盖率工具 <a href="tools/cmd-tools/cjcov_manual.html"><code>cjcov</code></a>、性能分析工具 <a href="tools/cmd-tools/cjprof_manual.html"><code>cjprof</code></a> 与语言服务器 <a href="tools/cangjie-language-server/LSPServer_manual.html"><code>LSPServer</code></a>。
+            <a href="tools/index.html">cjcj 工具指南</a>介绍如何用 <a href="tools/cmd-tools/cjpm_manual.html#map"><code>cjpm map</code></a> 查看工作区、用 <a href="tools/cmd-tools/cjpm_manual.html#show"><code>cjpm show</code></a> 查询符号、用 <a href="tools/cmd-tools/cjlint_manual.html#增量检查"><code>cjlint --ratchet-diff</code></a> 检查改动行。另见调试器 <a href="tools/cmd-tools/cjdb_manual.html"><code>cjdb</code></a>、格式化工具 <a href="tools/cmd-tools/cjfmt_manual.html"><code>cjfmt</code></a>、静态检查工具 <a href="tools/cmd-tools/cjlint_manual.html"><code>cjlint</code></a>、覆盖率工具 <a href="tools/cmd-tools/cjcov_manual.html"><code>cjcov</code></a>、性能分析工具 <a href="tools/cmd-tools/cjprof_manual.html"><code>cjprof</code></a> 与语言服务器 <a href="tools/cangjie-language-server/LSPServer_manual.html"><code>LSPServer</code></a>。
         </p>
 
         <h3 id="changelog">版本变更日志<a class="anchor" href="#changelog" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/Appendix/changelog.html">版本变更日志（v0.0.1–v0.0.9）</a>记录了 <code>cjcj</code> 各版本的特性更新与问题修复历史。
+            <a href="guide/Appendix/changelog.html">版本变更日志（v0.0.1–v0.0.10）</a>记录了 <code>cjcj</code> 各版本的特性更新与问题修复历史。
         </p>
 
         <h2 id="mastering">深入理解<a class="anchor" href="#mastering" aria-label="本节链接">§</a></h2>
@@ -178,24 +178,24 @@
 
         <h3 id="zgc">分代并发 ZGC、统一 M:N 调度与异步网络栈<a class="anchor" href="#zgc" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/concurrency/zgc_runtime.html">分代并发 ZGC 运行时</a>说明全平台统一 M:N 轻线程调度、分代并发回收、纯仓颉运行时模块（<code>cjcj-runtime</code> / <code>--runtime-abi=cangjie</code>）与调优环境变量；<a href="guide/Net/net_overview.html">网络编程概述</a>介绍原生异步 I/O 后端（Linux <code>epoll</code> / <code>io_uring</code>、macOS/iOS <code>kqueue</code>、Windows IOCP）与 HTTP/1.1 性能表现。
+            <a href="guide/concurrency/zgc_runtime.html">分代并发 ZGC 运行时</a>说明全平台统一 M:N 轻线程调度、分代并发回收、纯仓颉运行时模块（<code>cjcj-runtime</code> / <code>--runtime-abi=cangjie</code>）与调优环境变量；<a href="guide/Net/net_overview.html">网络编程概述</a>介绍 Linux Per-P <code>io_uring</code>、macOS/iOS <code>kqueue</code>、Windows IOCP 与 HTTP/1.1 长连接复用。
         </p>
 
         <h3 id="llvm23">LLVM 23 后端、编译优化与底层系统编程<a class="anchor" href="#llvm23" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/compile_and_build/llvm23_opt.html">LLVM 23 后端与编译优化</a>介绍基于 LLVM 23 的编译管线、LTO、<code>--target-cpu</code> / <code>--target-features</code> 与实测基准；<a href="guide/FFI/cangjie-c.html">仓颉-C 互操作</a>涵盖 C ABI、仓颉内联汇编语法（<code>asm(...)</code> 和 <code>globalAsm(...)</code>）与 <code>--freestanding</code> 无运行时编译。
+            <a href="guide/compile_and_build/llvm23_opt.html">LLVM 23 后端与编译优化</a>介绍静态 PGO、有界下标循环版本化、小整数幂特化、LTO、<code>--target-cpu</code> / <code>--target-features</code> 与实测基准；<a href="guide/FFI/cangjie-c.html">仓颉-C 互操作</a>涵盖 C ABI、仓颉内联汇编语法（<code>asm(...)</code> 和 <code>globalAsm(...)</code>）与 <code>--freestanding</code> 无运行时编译。
         </p>
 
         <h3 id="wasm32-cross">WebAssembly（WASI 0.2 / 0.3 / 浏览器编译器 SDK）与交叉编译<a class="anchor" href="#wasm32-cross" aria-label="本节链接">§</a></h3>
         <p>
-            面向 WASI（Preview 1 / 0.2 / 0.3 异步组件）与浏览器的 <a href="guide/compile_and_build/wasm32.html">Wasm32 开发指南</a>（含浏览器端双模式 <code>cjc-browser-sdk.mjs</code> 编译器 SDK）、<a href="guide/FFI/cangjie-wasm-js.html">仓颉-JavaScript（Wasm）互操作</a>，以及面向多架构目标的 <a href="guide/compile_and_build/cross_compilation.html">交叉编译指南</a>。
+            面向标准 WASI（Preview 1 / 0.2 / 0.3 异步组件）与 JavaScript 宿主的 <a href="guide/compile_and_build/wasm32.html">Wasm32 开发指南</a>（含浏览器端双模式 <code>cjc-browser-sdk.mjs</code> 编译器 SDK）、<a href="guide/FFI/cangjie-wasm-js.html">仓颉-JavaScript（Wasm）互操作</a>，以及面向多架构目标的 <a href="guide/compile_and_build/cross_compilation.html">交叉编译指南</a>。
         </p>
     </main>
 
     <footer>
         <a href="https://github.com/cjcj-dev/cjcj">cjcj-dev/cjcj</a> ·
         <a href="https://github.com/cjcj-dev/cjcj-docs">cjcj-dev/cjcj-docs</a> ·
-        <a href="https://github.com/cjcj-dev/cjcj-docs/blob/main/NOTICE.md">许可与声明</a>
+        <a href="https://github.com/cjcj-dev/cjcj-docs/blob/master/NOTICE.md">许可与声明</a>
     </footer>
 </body>
 </html>

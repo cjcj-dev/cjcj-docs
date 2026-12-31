@@ -14,6 +14,6 @@ cjhead [options] <source-or-package>
 
 `--lang=<auto|zh|en>`（或 `--lang <auto|zh|en>`）选择终端帮助、诊断和状态文本的语言。`auto` 按 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG` 检测，Windows 使用 UI 语言作为后备，最后回退到英文。语言设置不改变生成的 `cj.d` 文件格式；`--` 后的参数按输入路径处理。
 
-## v0.0.8 语法
+## 语法支持
 
-v0.0.8 的头文件扫描器可以识别内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 所在的源文件，并继续只按声明的可见性和导出规则生成头文件。内联汇编体不会被写入 `cj.d`。
+`cjhead` 的头文件扫描器可以识别内联汇编表达式 `asm(...)`、顶层汇编声明 `globalAsm(...)`、`@RuntimeFn`、`@JS[...]`、`@C[align]` 与 `@local` 所在的源文件，并继续只按声明的可见性和导出规则生成头文件。内联汇编体不会被写入 `cj.d`。

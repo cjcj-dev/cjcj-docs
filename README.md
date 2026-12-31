@@ -20,7 +20,7 @@ NOTICE.md                     上游署名与衍生说明
 
 ## 发布
 
-推送到 `main` 时，GitHub Actions 会构建三册手册和门户，将 `site/` 上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `main`。
+推送到 `master` 时，GitHub Actions 会构建三册手册和门户，将 `site/` 上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `master`。
 
 仓库的 Actions 变量 `EDGEONE_PROJECT_ID` 指定生产项目，密钥 `EDGEONE_API_TOKEN` 使用该项目所属租户的 Makers 子令牌。
 

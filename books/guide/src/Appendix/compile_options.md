@@ -249,7 +249,17 @@ Hello World
 
 - `default` 错误信息默认格式输出（带颜色）
 - `noColor` 错误信息默认格式输出（无颜色）
-- `json` 错误信息`json`格式输出
+- `json` 以 JSON 格式输出诊断信息
+
+`v0.0.10` 起，`cjc --diagnostic-format=json main.cj` 输出 JSON 诊断 v2。每条诊断保留 `DiagKind`、`Severity` 等原有字段，并增加以下字段：
+
+| 字段 | 含义 |
+|---|---|
+| `schema_version` | 格式版本，当前为 `2`。 |
+| `span` | 原始 UTF-8 源码中的字节范围 `[lo, hi)`，从 0 开始计数。无法定位时为 `null`。 |
+| `args`、`notes` | 诊断消息的参数及附注。附注包含消息、文件和字节范围。 |
+| `fix` | 第一条可执行的修复建议。`edits` 中的修改应一并应用。无可用建议时为 `null`。 |
+| `blocked_callers` | 同批诊断中，通过附注或辅助提示指向此错误的其他错误位置数，按位置去重。 |
 
 ### `--lang <auto|zh|en>` <sup>[frontend]</sup>
 
@@ -1050,6 +1060,17 @@ cjc -O2 --runtime-config cjHeapSize=2GB --runtime-config cjSoftMaxHeapSize=1536M
 
 输出各编译阶段内存消耗数据到一份文件中，该文件以 .mem.prof 为后缀， 保存在 `output` 指定的目录中，若`output` 指定的是一个文件，则 .mem.prof 与该文件同级。
 
+### `--opt-remarks[=<path>]`
+
+输出 CHIR 优化报告。省略路径时，编译器将文本写入标准错误流。指定路径时，默认写入 JSON 数组。可用 `--opt-remarks-format=text` 或 `--opt-remarks-format=json` 覆盖默认格式。
+
+```shell
+cjc -O2 --opt-remarks main.cj -o app
+cjc -O2 --opt-remarks=remarks.json main.cj -o app
+```
+
+每条记录包含优化步骤（`pass`）、函数（`function`）、结果（`outcome`）、原因（`reason`）和详情（`detail`）。例如，查看内联结果时，筛选 `pass` 为 `inline` 的记录。`applied` 表示已内联，`missed` 表示未内联。
+
 ### `--time-trace[=<path>]` <sup>[frontend]</sup>
 
 以 Chrome Trace Event JSON 格式导出编译各阶段的耗时剖析数据，记录耗时不低于 10 µs 的阶段跨度（spans）。省略 `<path>` 时默认写入当前目录下的 `cjc-time-trace.json`，可使用 `chrome://tracing` 或 Perfetto UI 查看。
@@ -1098,6 +1119,8 @@ cjc --sanitize=address main.cj -o main --sanitize-set-rpath
 ## WebAssembly 目标选项
 
 以下选项仅在编译 WebAssembly 目标（`--target=wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 或 `wasm32-js` 等）时生效，详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md) 与 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)。
+
+`--target=wasm32-js` 使用 JavaScript 提供的原生 `cj.*` 宿主 ABI，不导入 `wasi_snapshot_preview1`。标准 WASI Preview 1、0.2 和 0.3 分别对应 `--target=wasm32-wasi`、`--target=wasm32-wasip2` 和 `--target=wasm32-wasip3`。
 
 ### `--wasm-async`
 
@@ -2171,7 +2194,7 @@ cjc app.cj --plugin ./compose.wasm --plugin-option cangjie.compose:metrics=true 
 
 ### 增量编译
 
-通过 `--incremental-compile`<sup>[frontend]</sup>开启增量编译。开启后，`cjc`会在编译时根据前次编译的缓存文件加快此次编译的速度。
+通过 `--experimental --incremental-compile`<sup>[frontend]</sup> 开启增量编译。`cjc` 复用上次编译的缓存，并根据导入包的签名与导出函数体判断是否需要继续检查依赖，详见 [增量编译的提前截止](cjo_artifacts.md#增量编译的提前截止)。
 
 > **注意：**
 >
