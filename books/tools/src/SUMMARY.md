@@ -2,6 +2,8 @@
 
 - [工具链使用指南](command_line_overview.md)
     - [项目管理工具](cmd-tools/cjpm_manual.md)
+        - [cjpm 构建脚本：build.cj](cmd-tools/cjpm_build_script.md)
+        - [cjcj-libs 构建脚本库](cmd-tools/cjcj_libs.md)
     - [调试工具](cmd-tools/cjdb_manual.md)
     - [格式化工具](cmd-tools/cjfmt_manual.md)
     - [静态检查工具](cmd-tools/cjlint_manual.md)

@@ -132,7 +132,7 @@
             <code>cjcj</code> 是仓颉编程语言的自举实现，包含纯仓颉编译器前端、LLVM 23 代码生成后端、全平台统一 M:N 轻线程调度与原生异步网络栈、分代并发 ZGC 纯仓颉运行时（<code>cjcj-runtime</code>）以及 <code>cjcj.plugin</code> 编译器插件体系。
         </p>
         <p>
-            <a href="guide/Appendix/changelog.html">v0.0.10 变更日志</a> · <a href="guide/compile_and_build/wasm32.html"><code>wasm32-js</code></a> 由 JavaScript 通过 <code>cj.*</code> 直接驱动，无需 WASI 适配层。用 <a href="guide/Appendix/compile_options.html#--opt-remarkspath"><code>--opt-remarks</code></a> 查看优化决策，用 <a href="guide/Appendix/compile_options.html#--diagnostic-formatdefaultnocolorjson-frontend">JSON 诊断 v2</a> 获取修复建议。<a href="guide/Appendix/cjo_artifacts.html#增量编译的提前截止">增量编译</a>可跳过接口和导出函数体均未变化的依赖。
+            <a href="guide/Appendix/changelog.html">v0.0.11 变更日志</a> · 用 <a href="tools/cmd-tools/cjpm_build_script.html"><code>build.cj</code> 构建脚本</a>声明输入、生成文件并传递链接参数。<a href="tools/cmd-tools/cjcj_libs.html"><code>cjcj-libs</code> 指南</a>演示如何编译 C/C++、复用 CMake 工程和查找系统库。
         </p>
 
         <h2 id="learning">学习仓颉<a class="anchor" href="#learning" aria-label="本节链接">§</a></h2>
@@ -161,7 +161,7 @@
 
         <h3 id="changelog">版本变更日志<a class="anchor" href="#changelog" aria-label="本节链接">§</a></h3>
         <p>
-            <a href="guide/Appendix/changelog.html">版本变更日志（v0.0.1–v0.0.10）</a>记录了 <code>cjcj</code> 各版本的特性更新与问题修复历史。
+            <a href="guide/Appendix/changelog.html">版本变更日志（v0.0.1–v0.0.11）</a>记录了 <code>cjcj</code> 各版本的特性更新与问题修复历史。
         </p>
 
         <h2 id="mastering">深入理解<a class="anchor" href="#mastering" aria-label="本节链接">§</a></h2>

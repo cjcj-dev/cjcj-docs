@@ -82,6 +82,7 @@
 - **[cjcj-dev/cjcj-runtime](https://github.com/cjcj-dev/cjcj-runtime)** — 全平台零 C++ 纯仓颉自举运行时（`rt_asm`、`rt_sys`、`rt_mem`、`rt_obj`、`rt_sync`、`rt_zgc`、`rt_zgc_cycle`、`rt_eh`、`rt_loader`、`rt_sched`、`rt_net`、`rt_api`、`rt_diag`、`rt_wasm`）
 - **[cjcj-dev/cangjie-stdx](https://github.com/cjcj-dev/cangjie-stdx)** — `stdx` 扩展库（HTTP / TLS / JSON / Crypto / Fuzz 等）
 - **[cjcj-dev/cjcj-tools](https://github.com/cjcj-dev/cjcj-tools)** — `cjpm`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`cjcompat`、`cjtrace-recover`、`LSPServer`、`hle`
+- **[cjcj-dev/cjcj-libs](https://github.com/cjcj-dev/cjcj-libs)**：用于 [build.cj](../../tools/cmd-tools/cjpm_build_script.html) 的[构建脚本库](../../tools/cmd-tools/cjcj_libs.html)
 - **[cjcj-dev/cjcj-docs](https://github.com/cjcj-dev/cjcj-docs)** — 本文档站点源码
 
 ---
@@ -90,4 +91,4 @@
 
 - 安装与上手：通过 [`cjv`](https://github.com/Zxilly/cjv) 或归档安装工具链（见 [安装与环境配置](./install.md)），然后完成 [运行第一个仓颉程序](./hello_world.md)。
 - 运行时与构建专题：按需查阅 [编译器插件（`cjcj.plugin`）](../compile_and_build/compiler_plugin.md)、[局部内存管理（Local Mode）](../local_mode/local_mode.md)、[分代并发 ZGC 运行时](../concurrency/zgc_runtime.md)、[网络编程概述](../Net/net_overview.md)、[LLVM 23 后端与编译优化](../compile_and_build/llvm23_opt.md)、[仓颉-C 互操作（含 `asm(...)` 与 `--freestanding`）](../FFI/cangjie-c.md)、[交叉编译](../compile_and_build/cross_compilation.md) 与 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md)。
-- 版本历史：见 [版本变更日志 (v0.0.1–v0.0.10)](../Appendix/changelog.md)。
+- 版本历史：见 [版本变更日志 (v0.0.1–v0.0.11)](../Appendix/changelog.md)。

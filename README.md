@@ -13,7 +13,7 @@ scripts/check-links.py        校验构建后站点的全部内部链接与 #fra
 books/
   guide/                      【手册 1】cjcj 开发指南（语言核心 + cjv 安装、Local Mode、分代并发 ZGC 与自举运行时、LLVM 23、内联汇编与 freestanding、Wasm32/WASI 0.3/浏览器编译器 SDK、交叉编译与变更日志）
   api/                        【手册 2】cjcj API 参考手册（std 40 包 + stdx 31 包完整中文 API 文档，共 420 章节）
-  tools/                      【手册 3】cjcj 工具指南（cjpm、cjdb (LLDB 23)、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等 13 章节）
+  tools/                      【手册 3】cjcj 工具指南（cjpm、build.cj、cjcj-libs、cjdb (LLDB 23)、cjfmt、cjlint、cjcov、cjprof、HLE、LSPServer 等）
 LICENSE                       CC BY 4.0 许可协议（源自上游仓颉文档）
 NOTICE.md                     上游署名与衍生说明
 ```

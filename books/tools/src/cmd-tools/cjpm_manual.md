@@ -4,6 +4,8 @@
 
 `cjpm(Cangjie Project Manager)` 是仓颉语言的项目管理工具，用于对仓颉项目模块系统进行管理与维护，涵盖模块初始化、依赖检查与更新等操作。它提供统一的编译入口，支持增量编译、并行编译等，支持自定义编译命令。
 
+从 `cjcj v0.0.11` 开始，可用 [build.cj 构建脚本](cjpm_build_script.md) 在编译前生成文件、声明重跑条件和传递链接参数。编译 C/C++、调用 CMake、查找系统库等示例见 [cjcj-libs 构建脚本库](cjcj_libs.md)。
+
 > **`cjcj v0.0.10` 中的 `cjpm` 说明**
 >
 > - **默认 LLD 链接器**：`cjcj` 工具链默认使用 LLD 链接器并移除外部 `libboundscheck` 依赖，无需在 `cjpm.toml` 中额外配置外部安全库路径。
@@ -317,6 +319,7 @@ cjpm show lib.Box.read --callers --json
 `build` 有多个可配置项：
 
 - `-i, --incremental` 用于指定增量编译，默认情况下是全量编译
+- `--cjc <路径>` 指定编译目标模块的仓颉编译器，优先于环境变量 `CJPM_CJC` 和 `CJC`，详见[交叉编译与自举](cjpm_build_script.md#交叉编译与自举)
 - `-j, --jobs <N>` 用于指定并行编译的最大并发数，最终的最大并发数取 `N` 和 `2倍 CPU 核数` 的最小值
 - `-V, --verbose` 用于展示编译日志
 - `-g` 用于生成 `debug` 版本的输出产物
@@ -941,6 +944,8 @@ cjpm install org::boo-2.0.0         # 从中心仓安装 org 组织下名为 boo
   override-compile-option = "" # 额外全局编译命令选项，非必需
   link-option = "" # 链接器透传选项，可透传安全编译命令，非必需
   output-type = "executable" # 编译输出产物类型，必需
+  # build = "build.cj" # 可选，指定脚本路径；设为 false 禁用
+  # links = "tiny" # 可选，声明本地库名称，用于传递元数据
   src-dir = "" # 指定源码存放路径，非必需
   target-dir = "" # 指定产物存放路径，非必需
   script-dir = "" # 指定构建脚本产物存放路径，非必需
@@ -975,7 +980,7 @@ cjpm install org::boo-2.0.0         # 从中心仓安装 org 组织下名为 boo
 
 [test-dependencies] # 测试阶段的依赖配置项，格式和 dependencies 相同，非必需
 
-[script-dependencies] # 构建脚本的依赖配置项，格式和 dependencies 相同，非必需
+[build-dependencies] # 在宿主上编译的构建脚本依赖，格式和 dependencies 相同，非必需
 
 [replace] # 依赖替换配置项，格式和 dependencies 相同，非必需
 
@@ -1174,9 +1179,13 @@ link-option = "-z noexecstack -z relro -z now --strip-all"
 target-dir = "temp"
 ```
 
+### "build" 与 "links"
+
+`[package]` 下的 `build` 指定构建脚本路径，省略时自动查找模块根目录下的 `build.cj`，设置为 `false` 可禁用。`links` 声明本地库名称，供下游脚本通过 `DEP_<LINKS>_<KEY>` 读取[元数据](cjpm_build_script.md#模块间传递元数据)。它不指定链接参数。
+
 ### "script-dir"
 
-该字段可以指定构建脚本产物的存放路径，不指定时默认为 `build-script-cache` 文件夹。若该字段不为空，执行 `cjpm clean` 时会删除该字段所指向的文件夹，开发者需自身保证清理该目录行为的安全性。
+该字段指定脚本编译产物和日志的缓存位置，默认使用 `build-script-cache` 文件夹。脚本自身生成的文件应使用 `cjpm` 提供的 [OUT_DIR](cjpm_build_script.md#输入环境变量)。若该字段不为空，执行 `cjpm clean` 时会删除该字段所指向的文件夹，开发者需自身保证清理该目录行为的安全性。
 
 ```text
 script-dir = "temp"
@@ -1537,9 +1546,13 @@ abc = { path = "libs" }
 
 `test-dependencies` 内的依赖仅可用于文件名形如 `xxx_test.cj` 的测试文件，在编译时这些依赖将不会被编译。`test-dependencies` 在 `cjpm.toml` 中的配置格式与 `dependencies` 相同。
 
+### "build-dependencies"
+
+配置仅供构建脚本导入的模块，格式与 [dependencies](#dependencies) 相同。即使交叉编译，这些依赖也为宿主平台构建。应用源码若也要导入同一模块，仍需在 `[dependencies]` 中声明。示例见 [cjcj-libs 的引入方式](cjcj_libs.md#准备示例工程)。
+
 ### "script-dependencies"
 
-具有与 `dependencies` 字段相同的格式。它用于指定仅在编译构建脚本中使用的依赖项，而不是构建主项目所需的依赖项。构建脚本相关功能将在[其他-构建脚本](#构建脚本)章节中详述。
+兼容旧版的构建脚本依赖表。新项目使用 `[build-dependencies]`；两张表存在同名依赖时，以 `[build-dependencies]` 为准。旧脚本示例见[命令前后钩子](#命令前后钩子)。
 
 ### "replace"
 
@@ -2053,7 +2066,7 @@ aoo = { path = "${DEPENDENCY_PATH}/aoo" }
     - 构建脚本产物存放路径 `script-dir`
 - 构建依赖列表 `dependencies` 中本地依赖项的 `path` 字段
 - 测试依赖列表 `test-dependencies` 中本地依赖项的 `path` 字段
-- 构建脚本依赖列表 `script-dependencies` 中本地依赖项的 `path` 字段
+- 构建脚本依赖列表 `build-dependencies`（兼容 `script-dependencies`）中本地依赖项的 `path` 字段
 - 命令剖面配置项 `profile` 中的自定义透传选项 `customized-option`
 - 外部 `c` 库配置项 `ffi.c` 中的 `path` 字段
 - 平台隔离选项 `target` 中的如下字段：
@@ -2209,9 +2222,11 @@ main(): Int64 {
 
 ## 构建脚本
 
-`cjpm` 提供构建脚本机制，开发者可以在构建脚本中定义需要 `cjpm` 在某个命令前后的行为。
+新项目可在 `cjpm.toml` 旁编写 `build.cj`。`cjpm` 在宿主平台编译并运行脚本，读取标准输出中的 `cjpm::` 指令，再编译目标模块。详见 [输入环境变量](cjpm_build_script.md#输入环境变量)、[标准输出指令](cjpm_build_script.md#标准输出指令)、[增量缓存](cjpm_build_script.md#增量缓存) 和 [从 build.py 或 CMakeLists.txt 迁移](cjpm_build_script.md#从-buildpy-或-cmakeliststxt-迁移)。
 
-构建脚本源文件固定命名为 `build.cj`，位于仓颉项目主目录下，即与 `cjpm.toml` 同级。执行 `init` 命令新建仓颉项目时，`cjpm` 默认不创建 `build.cj`，开发者若有相关需求，可以自行按如下的模板格式在指定位置新建并编辑 `build.cj`。
+### 命令前后钩子
+
+以下是旧版按命令分派的脚本用法，适用于未启用[指令模式](cjpm_build_script.md#配置与执行顺序)的项目。旧钩子按命令执行，不使用指令模式的重跑缓存。`cjpm init` 默认不创建脚本，可在 `cjpm.toml` 同级新建 `build.cj`，模板如下：
 
 <!-- compile -->
 

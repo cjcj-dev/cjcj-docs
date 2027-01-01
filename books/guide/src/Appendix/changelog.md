@@ -1,10 +1,18 @@
-# 版本变更日志 (`v0.0.1`–`v0.0.10`)
+# 版本变更日志 (`v0.0.1`–`v0.0.11`)
 
 本页汇总 `cjcj` 历次公开发布的核心里程碑、关键改进与后续演进方向。完整构建产物与校验和可在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases) 获取。
 
 ---
 
-## `v0.0.10`（2027-01-01，当前版本）
+## `v0.0.11` 构建脚本与本地库
+
+- **[cjpm 构建脚本](../../tools/cmd-tools/cjpm_build_script.html)**：`build.cj` 在宿主上执行，通过 `cjpm::` 指令向目标模块提供编译和链接参数。脚本可登记输入文件与环境变量，输入不变时复用上次成功的指令。
+- **构建依赖与自举**：用 `[build-dependencies]` 声明脚本依赖，用 `links` 和 `metadata` 向直接使用者传递本地库信息。`--cjc`、`CJPM_CJC` 和 `CJC` 可单独选择编译目标模块的编译器，见[交叉编译与自举](../../tools/cmd-tools/cjpm_build_script.html#交叉编译与自举)。
+- **[cjcj-libs 构建脚本库](../../tools/cmd-tools/cjcj_libs.html)**：提供环境读取与文件处理、C/C++ 编译、CMake 集成、系统库探测、目标解析、工具查找、参数拆分和简单 C 绑定生成示例。
+
+---
+
+## `v0.0.10`（2027-01-01）
 
 `wasm32-js` 改由 JavaScript 直接驱动，接入方式类似 Go 的 `wasm_exec.js` 和 Emscripten 生成的脚本。编译器新增优化报告和 JSON 诊断 v2，增量编译可在导入包接口未变时提前结束依赖检查；同时基于 `cjcj-formal` 形式化验证闭环修复了编译器、LLVM Pass、运行时、标准库、扩展库与工具链的一批深层边界缺陷，并完成了全仓代码模块化拆分与仓颉惯用法重构。
 

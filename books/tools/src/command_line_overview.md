@@ -13,6 +13,10 @@
 - **随包集成 `cjbind`（`v0.4.0`）与 `cjcompat`**：包含 C 头文件到仓颉 FFI 绑定生成工具 `cjbind` 与包兼容性检查工具 `cjcompat`。
 - **`cjc` 扩展选项**：支持 `--time-trace`、`--target-cpu`、`--target-features`、`--freestanding`、`--runtime-abi=cangjie`、`--enable-local-mode`、`--target=wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`、`--wasm-*` 及 `CJCJ_VERIFY_IR=1` 等选项，详见 [LLVM 23 后端与编译优化](../guide/compile_and_build/llvm23_opt.html)。
 
+## 构建项目与本地库
+
+用 [cjpm](cmd-tools/cjpm_manual.md) 管理模块、依赖与工作空间。需要生成文件或链接 C/C++ 库时，先用 [build.cj 构建脚本](cmd-tools/cjpm_build_script.md) 跑通一个最小项目，再按任务选择 [cjcj-libs 构建脚本库](cmd-tools/cjcj_libs.md)。
+
 ## 查看工作区与检查改动
 
 - 用 [`cjpm map`](cmd-tools/cjpm_manual.md#map) 查看文件、包依赖和符号索引，用 [`cjpm show`](cmd-tools/cjpm_manual.md#show) 查询签名与可能的调用位置。

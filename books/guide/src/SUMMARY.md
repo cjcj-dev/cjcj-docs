@@ -130,7 +130,7 @@
     - [部署仓颉运行时](deploy_and_run/runtime_deploy.md)
     - [运行仓颉可执行程序](deploy_and_run/run.md)
 - [附录]()
-    - [版本变更日志 (v0.0.1–v0.0.10)](Appendix/changelog.md)
+    - [版本变更日志 (v0.0.1–v0.0.11)](Appendix/changelog.md)
     - [`cjc` 编译选项](Appendix/compile_options.md)
     - [cjo 产物说明](Appendix/cjo_artifacts.md)
     - [Linux 版本工具链的支持与安装](Appendix/linux_toolchain_install.md)

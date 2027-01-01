@@ -56,6 +56,10 @@ compile package module1: cjc --import-path target -L target/release/module1 -lmo
 cjpm build success
 ```
 
+## 构建脚本
+
+`cjcj v0.0.11` 支持用 [build.cj](../../tools/cmd-tools/cjpm_build_script.html) 在编译前生成文件或准备本地库。脚本在宿主运行，用 `cjpm::` 指令指定输入变化时的重跑条件、编译选项和链接参数。使用 [cjcj-libs](../../tools/cmd-tools/cjcj_libs.html) 可以直接编译 C/C++、复用 CMake 工程或探测系统库。
+
 ## `cjpm.toml` 配置文件说明
 
 配置文件 `cjpm.toml` 用来配置一些基础信息、依赖项、编译选项等内容，`cjpm` 主要通过这个文件进行解析执行。
@@ -91,7 +95,7 @@ cjpm build success
 
 [test-dependencies] # 测试阶段的依赖配置项，格式和 dependencies 相同，非必需
 
-[script-dependencies] # 构建脚本的依赖配置项，格式和 dependencies 相同，非必需
+[build-dependencies] # 仅供宿主上的构建脚本使用，格式和 dependencies 相同，非必需
 
 [replace] # 依赖替换配置项，格式和 dependencies 相同，非必需
 
