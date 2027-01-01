@@ -353,7 +353,7 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 ## 标准库支持矩阵（`v0.0.10`）
 
-以下支持清单与 `cangjie-runtime` 源码中的 `WasmStdPackages.cmake` 严格一致：
+下表列出 `v0.0.10` 的支持范围。当前标准库的 Wasm 包清单见 [cjcj-std 的 `libs/cmake/WasmStdPackages.cmake`](https://github.com/cjcj-dev/cjcj-std/blob/master/libs/cmake/WasmStdPackages.cmake)。
 
 - **`wasm32-wasip2` 与 `wasm32-wasip3`**：均内置 **37 个 `std.*` 包**（在 `wasm32-wasi` 全部 36 个包基础上分别提供基于 WASI 0.2 `wasi:sockets` 与 WASI 0.3 `wasi:sockets@0.3.0` 的 **`std.net`**）。
 - **`wasm32-wasi`**：共内置 **36 个 `std.*` 包**（35 个通用包 + WASI 文件系统 `std.fs`）。

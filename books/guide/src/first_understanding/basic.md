@@ -74,16 +74,28 @@
 
 ## 组件仓库一览
 
-`cjcj` 完整工具链由以下开源仓库协同构建（精确版本锁定见主仓 `build/pins.json`）：
+以下仓库分别维护工具链、配套库、验证套件和文档。复现指定版本的构建时，请使用该版本主仓 `build/pins.json` 锁定的提交。
 
 - **[cjcj-dev/cjcj](https://github.com/cjcj-dev/cjcj)** — 仓颉自举编译器本体、独立 `llvm_passes`、浏览器编译器 SDK 与跨平台构建/发布编排
 - **[cjcj-dev/cjcj-llvm](https://github.com/cjcj-dev/cjcj-llvm)** — LLVM 23.1.8 后端与仓颉安全点/栈图/屏障消除补丁
-- **[cjcj-dev/cangjie-runtime](https://github.com/cjcj-dev/cangjie-runtime)** — 标准库 `stdlib/` 源码
+- **[cjcj-dev/cjcj-std](https://github.com/cjcj-dev/cjcj-std)**：独立标准库 `std.*`，源码位于仓库根目录下的 [`libs/std/`](https://github.com/cjcj-dev/cjcj-std/tree/master/libs/std)
 - **[cjcj-dev/cjcj-runtime](https://github.com/cjcj-dev/cjcj-runtime)** — 全平台零 C++ 纯仓颉自举运行时（`rt_asm`、`rt_sys`、`rt_mem`、`rt_obj`、`rt_sync`、`rt_zgc`、`rt_zgc_cycle`、`rt_eh`、`rt_loader`、`rt_sched`、`rt_net`、`rt_api`、`rt_diag`、`rt_wasm`）
-- **[cjcj-dev/cangjie-stdx](https://github.com/cjcj-dev/cangjie-stdx)** — `stdx` 扩展库（HTTP / TLS / JSON / Crypto / Fuzz 等）
+- **[cjcj-dev/cjcj-stdx](https://github.com/cjcj-dev/cjcj-stdx)**：独立扩展库 `stdx.*`，源码位于 [`src/stdx/`](https://github.com/cjcj-dev/cjcj-stdx/tree/master/src/stdx)（HTTP / TLS / JSON / Crypto / Fuzz 等）
 - **[cjcj-dev/cjcj-tools](https://github.com/cjcj-dev/cjcj-tools)** — `cjpm`、`cjfmt`、`cjlint`、`cjcov`、`cjprof`、`cjcompat`、`cjtrace-recover`、`LSPServer`、`hle`
 - **[cjcj-dev/cjcj-libs](https://github.com/cjcj-dev/cjcj-libs)**：用于 [build.cj](../../tools/cmd-tools/cjpm_build_script.html) 的[构建脚本库](../../tools/cmd-tools/cjcj_libs.html)
+- **[cjcj-dev/cjcj-formal](https://github.com/cjcj-dev/cjcj-formal)**：跨仓库形式化验证、ABI 检查与源码覆盖率报告
 - **[cjcj-dev/cjcj-docs](https://github.com/cjcj-dev/cjcj-docs)** — 本文档站点源码
+
+参与库开发时，检出相应仓库的 `master` 分支，使用与源码匹配的 SDK，在包含 `cjpm.toml` 和 `build.cj` 的仓库根目录执行 `cjpm build`。例如：
+
+```bash
+git clone --branch master https://github.com/cjcj-dev/cjcj-std.git
+cd cjcj-std
+node scripts/check-public-api.mjs
+cjpm build
+```
+
+应用项目通常直接使用 SDK 自带的 `std`。需要从源码引入 `stdx` 时，请参阅[扩展库源码集成指南](../../api/stdx/source_code_dependency.html)。
 
 ---
 

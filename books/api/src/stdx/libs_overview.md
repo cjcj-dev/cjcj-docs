@@ -1,6 +1,6 @@
 # 仓颉编程语言扩展库概述
 
-仓颉编程语言扩展库（stdx）包含多个功能包，为开发者提供领域专用的扩展能力。
+仓颉编程语言扩展库（stdx）包含多个领域专用功能包，源码位于 [cjcj-stdx 的 `src/stdx/`](https://github.com/cjcj-dev/cjcj-stdx/tree/master/src/stdx)。项目可按[源码集成指南](./source_code_dependency.md)引入扩展库。
 
 与标准库提供的通用 API 不同，扩展库专注于特定领域的功能实现。例如，compress 包提供压缩与解压缩能力，crypto 包提供加解密相关能力，net 包专注于网络协议解析和通信能力。
 

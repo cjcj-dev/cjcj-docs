@@ -2570,7 +2570,7 @@ public class GenericClass<T> {
     - ObjC Mirror 和 Impl 类的实例不能作为其他 ObjC Mirror 或 Impl 对象的字段成员
     - ObjC Mirror 和 Impl 类的实例不能被 Lambda 表达式块或 spawn 线程捕获
 
-3. 使用仓颉与 ObjC 互操作时，需额外下载依赖文件 `Cangjie.h` （[点此下载](https://github.com/cjcj-dev/cangjie-runtime/blob/main/runtime/src/Cangjie.h)），并在编译时通过编译选项指定其所在位置。
+3. 使用仓颉与 ObjC 互操作时，请从运行时仓库获取与 SDK 匹配的 [Cangjie.h](https://github.com/cjcj-dev/cjcj-runtime/blob/master/include/Cangjie.h)，并在编译时指定头文件所在目录。
 4. 在仓颉中依赖了 Foundation 中的类型（例如 NSObject），且定义该类型的头文件（例如 NSObject.h）未在编译选项中显式指定时，由于实际 Foundation 已被导入，且该类型实际已在 Foundation 中被定义，因此当前可通过创建同名空头文件，保证编译正常。
 5. 当前 ObjCImpl 的构造函数实现使用 `[self doesNotRecognizeSelecor:_cmd];` 特性，运行时总是抛出异常，无需返回值，因此需关闭 `-Werror=return-type` 的编译期检查能力，保证编译正常。
 6. 当 ObjCImpl 声明中依赖了其他 ObjCMirror/ObjCImpl 对象类型时，在翻译到 ObjC 侧并由 Clang 编译时，该声明必须置于独立的头文件中。为此，应将该声明单独定义在一个仓颉源文件中，或显式创建一个同名的空头文件，以确保编译顺利进行。

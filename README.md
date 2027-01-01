@@ -18,6 +18,12 @@ LICENSE                       CC BY 4.0 许可协议（源自上游仓颉文档�
 NOTICE.md                     上游署名与衍生说明
 ```
 
+## 参与修订
+
+修订 API 示例时，请对照独立仓库 [cjcj-std](https://github.com/cjcj-dev/cjcj-std/tree/master/libs/std)（根目录下的 `libs/std/`）和 [cjcj-stdx](https://github.com/cjcj-dev/cjcj-stdx/tree/master/src/stdx)（`src/stdx/`）。两仓的开发分支均为 `master`。构建文档站本身不需要检出这些仓库。
+
+运行时与后端分别见 [cjcj-runtime](https://github.com/cjcj-dev/cjcj-runtime) 和 [cjcj-llvm](https://github.com/cjcj-dev/cjcj-llvm)；工具及构建脚本库见 [cjcj-tools](https://github.com/cjcj-dev/cjcj-tools) 和 [cjcj-libs](https://github.com/cjcj-dev/cjcj-libs)。引用 [cjcj-formal](https://github.com/cjcj-dev/cjcj-formal) 的验证结果时，请同时注明验证所用的固定版本。
+
 ## 发布
 
 推送到 `master` 时，GitHub Actions 会构建三册手册和门户，将 `site/` 上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `master`。

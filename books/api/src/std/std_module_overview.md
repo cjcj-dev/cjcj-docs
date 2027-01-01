@@ -2,6 +2,8 @@
 
 仓颉编程语言标准库（std）是安装仓颉 SDK 时默认自带的库。标准库预先定义了一组函数、类、结构体等，旨在提供常用的功能和工具，以便开发者能够更快速、更高效地编写程序。
 
+标准库由独立仓库 [cjcj-std](https://github.com/cjcj-dev/cjcj-std) 维护。查阅实现时，从仓库根目录进入 [`libs/std/`](https://github.com/cjcj-dev/cjcj-std/tree/master/libs/std)，例如 `std.collection` 对应 `libs/std/collection/`。
+
 仓颉标准库有其三项特点和追求：
 
 - 使用方便：标准库随编译器、工具链一起发布，不需要用户另外下载，开箱即用。
