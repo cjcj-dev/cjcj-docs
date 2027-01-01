@@ -42,8 +42,13 @@ jobs:
 
       - name: Build all books and portal
         run: |
+          export SITE_DIR="$RUNNER_TEMP/site"
+          echo "SITE_DIR=$SITE_DIR" >> "$GITHUB_ENV"
           bash scripts/build-all.sh
-          echo "$GITHUB_SHA" > site/revision.txt
+          echo "$GITHUB_SHA" > "$SITE_DIR/revision.txt"
+
+      - name: Check rendered links and anchors
+        run: python3 scripts/check-links.py "$SITE_DIR"
 
       - name: Install Makers SDK
         run: npm install --prefix "$RUNNER_TEMP/makers" --ignore-scripts --no-audit --no-fund @edgeone/makers-sdk@0.5.5
@@ -61,7 +66,7 @@ jobs:
           const result = await makers.deployments.deploy({
             projectId: process.env.EDGEONE_PROJECT_ID,
             env: 'Production',
-            artifact: { directory: process.env.GITHUB_WORKSPACE + '/site' },
+            artifact: { directory: process.env.SITE_DIR },
             wait: true,
           });
           console.log(result.deploymentId, result.status);
@@ -72,12 +77,12 @@ jobs:
         run: |
           base=https://cjcj.zxilly.com
           for attempt in {1..24}; do
-            if curl -fsSL --max-time 10 "$base/revision.txt?sha=$GITHUB_SHA" | cmp - site/revision.txt; then
+            if curl -fsSL --max-time 10 "$base/revision.txt?sha=$GITHUB_SHA" | cmp - "$SITE_DIR/revision.txt"; then
               break
             fi
             if [ "$attempt" = 24 ]; then exit 1; fi
             sleep 10
           done
           for path in index.html guide/first_understanding/basic.html api/std/std_module_overview.html tools/index.html; do
-            curl -fsSL --max-time 30 --retry 3 "$base/$path?sha=$GITHUB_SHA" | cmp - "site/$path"
+            curl -fsSL --max-time 30 --retry 3 "$base/$path?sha=$GITHUB_SHA" | cmp - "$SITE_DIR/$path"
           done

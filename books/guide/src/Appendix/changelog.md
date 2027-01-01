@@ -31,7 +31,7 @@
 
 ### 性能实测
 
-下表列出各项优化在对应基准中的结果。倍数为优化前后耗时之比，百分比注明所测指标。
+下表记录 `v0.0.10` 各项优化在特定负载下的结果。倍数为优化前后耗时之比，百分比注明所测指标。表中未列出完整输入和逐次采样数据；例如，JSON 解析的 `4×` 和集合与字符串操作的最高 `6.9×` 仅适用于各自的测试场景。
 
 | 优化 | 测试场景 | 结果 |
 |---|---|---:|
@@ -92,7 +92,7 @@
 - **全平台零 C++ 纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI**：
   - **100% 零 C/C++ 全目标纯仓颉运行时**：独立仓库 [`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime) 以 14 个纯仓颉 `--freestanding` 分层包（L0 `rt_asm` / `rt_sys` → L1 `rt_mem` / `rt_obj` / `rt_sync` → L2 `rt_zgc` / `rt_zgc_cycle` / `rt_eh` → L3 `rt_loader` / `rt_sched` / `rt_net` → L4 `rt_api` / `rt_diag` / `rt_wasm`，0 `.c`/`.cpp`/`.h`/`.hpp` 源码，0 C++ 修饰符号 `_Z*`）全面替代旧 C++ 运行时，覆盖全部 5 个宿主平台（`linux-x64`、`linux-aarch64`、`darwin-arm64`、`darwin-x64`、`windows-x64`）、移动端交叉目标（`android-aarch64`、`ohos-aarch64`/`x86_64`、`ios-aarch64`/`simulator`）与全部 Wasm32 单/多线程目标（`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3`、`wasm32-js`）；`cangjie-runtime` 仓库现仅提供标准库 `stdlib/` 源码。
   - **零 C++ 自举与直接仓颉 ABI（`--runtime-abi=cangjie`）**：由 `v0.0.7` seed 自举编译 `v0.0.8` 编译器后，直接以 `v0.0.8 cjc --freestanding` 全量编译纯仓颉运行时（ELF / Mach-O / PE 原生动态与静态库，导出纯仓颉 ABI 符号及对应 `modules/*.cjo` 接口文件）；编译器热路径、标准库 `std.net`（`rt_net`）与 `std.process`（`rt_api`）全面直连原生仓颉 ABI（彻底移除旧 socket C-ABI 别名），无需模拟 C++ ABI。
-  - **纯仓颉并发 ZGC 性能全面超越旧 C++ 运行时**：通过 13 包全 LTO（`opt -O3`）、Linux `-Wl,-Bsymbolic-functions`（内部 PLT `454 → 0`）、1 指令 `initial-exec` ELF TLS、编译器内联 8 指令 TLAB（分配调用 `-99.61%`）、24B 小布局泛型拷贝屏障特化、无锁 `rt_loader` 查找缓存、零争用每线程 `rt_sync`、并发后台 ZGC 驱动与并行标记/迁移工作线程，在相同编译器二进制与交错 `N=3` 实测下，单线程 `std.core -j1 -O2` 达 **`7.23s`**（领先旧 C++ `7.40s`）、多线程 `std.unittest -O2` 达 **`12.31s`**（领先旧 C++ `14.51s` 达 **`+15.2%`**，CPU 耗时 `-21.6%` 且峰值 RSS 更低）。
+  - **两项标准库编译耗时（`N=3`）**：使用同一编译器二进制，交错切换 C++ 运行时和纯仓颉 `cjcj-runtime`。单线程编译 `std.core -j1 -O2` 时，两者耗时分别为 `7.40 s` 和 `7.23 s`；多线程编译 `std.unittest -O2` 时，分别为 `14.51 s` 和 `12.31 s`。这两项测量反映的是编译耗时，不能据此推断所生成程序的运行速度。
   - **标准库前沿数据结构与热路径优化**：`std.collection`（`TreeMap` `1.24–4.27×` / RSS `-57%`、`TreeSet` `1.34–4.61×` / RSS `-42%`、`ArrayDeque.clear` `12.57×`）、`std.sort` & `std.core`（字符串排序 `53.4–58.5×`、浮点排序 `11.3–47.5×`、`lastIndexOf` 字节未命中 `26.1×`、UTF-8 校验 `7.05–7.81×`、`StringBuilder.toString` `7.77×`）、`std.convert` / `std.io` / `ConcurrentHashMap`（`UInt64.parse` `3.58×`、ASCII `readUntil` `16.89×`、修复 29 项既有 `Float32` 舍入与 NaN 缺陷）。
 - **浏览器端双模式 Wasm 编译器 SDK 与全自动多栈 JSPI**：
   - **`cjcj-v0.0.8-wasm32-js-browser-sdk.tar.gz`**：纯 ESM 零 Node 依赖的 `cjc-browser-sdk.mjs`（附 `cjc-browser-sdk.d.ts` 与交互式 `playground.html`），支持 `WebAssembly.compileStreaming` 流式加载、带 SHA-256 清单校验的 `VirtualFileSystem`（预载 84 个 `wasm32_js_cjnative` 标准库 `.cjo`/`.a` 资产）与 Web Worker 超时沙箱执行（`compileAndRun`）。
@@ -106,7 +106,7 @@
   - **`--freestanding`、`@RuntimeFn`、裸指针原子内建与 `--target-features`**：新增 `--freestanding` 裸机无运行时编译模式（内存合成零运行时 `CType` / `CPointer` / `CFunc` / `VArray` / `CString` 核心面与 19 个 C11 裸指针原子/栅栏/`volatile` 内建，直出未修饰 `@C` 符号并省略全部运行时/标准库链接依赖）；新增 `@RuntimeFn` 函数体静态证明 `gc-leaf-function` 降级；新增稳定版 `--target-features <+feat,-feat,...>` 指令集特性控制。
 - **全链路性能优化与实测验证（`N=7` 交错基准 & 40,955 例 HLT）**：
   - **标准库零 FFI 化、前端与中后端优化**：消除 `std.core` / `std.io` / `std.unicode` / `std.binary` / `std.objectpool` / `ArrayBlockingQueue` 高频 C-FFI 调用（栈上数值格式化、ASCII/UTF-8 零分配快路径、`@Frozen Thread.currentThread.id`、位打包 `AtomicUInt64` 队列槽位）及 `stdx` 编解码与 HTTP chunked 冗余拷贝；前端消除导入声明二次方排序与重复文件扫描；CHIR SROA 扩展至 `Option<T>`、嵌套结构体与聚合槽位，`std.math` 位操作直接降级为 LLVM 内建；LLVM 23 后端实现精确安全点区间内的被支配对象字段与数组元素 ZGC 屏障消除、基于 `CJFuncTable` 值的 WPD；ZGC 运行时采用单趟自旋退避 STW 握手同步并修复 `CJThreadStackSizeForLow` 精确命中 `sp == stackGuard` 边界的扩容翻倍逻辑；Wasm32 合并单函数阴影根栈帧 `alloca` 并缩减运行时静态 BSS。
-  - **`N=7` 三臂交错基准实测（相对 `v0.0.7`）**：38 项原生基准综合几何平均 **`1.126×`**（`+12.6%`；挂载 `cjcj-runtime` 动态库为 **`1.129×`**）；其中 `std` 套件 **`1.206×–1.208×`**（`stringwriter` `3.11–3.17×` 且 RSS `-55%`、`unicode_rune` `2.72–3.55×` 且 RSS `-62%`、`objectpool` `2.01–2.13×`），`stdx` 套件 **`1.466×–1.508×`**（`hex_base64` `2.36–2.39×`、`url_form` `2.05–2.14×`、`http_chunked_small` `1.52–1.77×`、`json_dom` `1.32–1.39×`），原生分配吞吐 `r1_alloc_throughput` **`1.215×`**（RSS `-37%`）；6 个自举前端包（77,623 行）`cjpm -j 8` 冷编译速度 `-O0` **`1.270×`**（`115.7s` vs `146.9s`，峰值 RSS `-13.4%`）、`-O2` **`1.228×`**（`78.6s` vs `96.5s`）；Wasm32 `.wasm` 静态体积缩减 **`16.7%`**（`1.20×` 更小），初始线性内存缩减 **`29.6%`**（`19` 页 vs `27` 页）。
+  - **[三组交错对照（`N=7`）](../compile_and_build/llvm23_opt.md#v008-编译与运行性能实测n7-交错对照)**：以 `v0.0.7` 为基准，`v0.0.8` 的 C++ 运行时和 `cjcj-runtime` 在 38 项原生负载上的几何平均加速比分别为 `1.126×` 和 `1.129×`。分项差异较大：运行时套件分别为 `1.007×` 和 `0.923×`，六个前端包的 `-O2` 冷构建分别为 `1.228×` 和 `0.888×`。
   - **40,955 例核心 HLT 一致性验证**：覆盖 `Runtime/` + `regression/`（2,392 例）、`API/std`（7,506 例）、`API/stdx`（2,070 例）、`compiler/cli`（571 例）与 `compiler/cjnative`（28,416 例，通过 28,023 例 = **`98.62%`**），总计通过 **39,087 例（`95.44%`）**，相对 `v0.0.7` **0 未修复回归**；7 包纯仓颉 ABI `libcangjie-runtime.so` 在 `Runtime/` + `regression/` 取得 **2,296 / 2,392（`95.99%`）** 通过率，额外修复 **+17 例** `v0.0.7` 既有失败用例。
 
 ---

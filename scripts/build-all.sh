@@ -1,8 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SITE_DIR="${SITE_DIR:-${ROOT_DIR}/site}"
+ROOT_DIR="$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SITE_DIR="${SITE_DIR-${ROOT_DIR}-site}"
+
+refuse() {
+    printf 'Error: unsafe SITE_DIR (%s): %q\n' "$1" "$SITE_DIR" >&2
+    exit 1
+}
+
+[[ -n "${SITE_DIR//[[:space:]]/}" && "$SITE_DIR" != *[[:cntrl:]]* ]] || refuse 'empty or invalid path'
+[[ -n "${HOME:-}" && -d "$HOME" ]] || refuse 'cannot determine home'
+home=$(realpath -e -- "$HOME") || refuse 'cannot resolve home'
+dest=$(realpath -m -- "$SITE_DIR") || refuse 'cannot resolve destination'
+logical=$(realpath -ms -- "$SITE_DIR") || refuse 'cannot normalize destination'
+[[ -n "$dest" && "$dest" == "$logical" && "$dest" != / ]] || refuse 'root or symlink alias'
+[[ "$home/" != "$dest/"* ]] || refuse 'home or its ancestor'
+[[ "$ROOT_DIR/" != "$dest/"* && "$dest/" != "$ROOT_DIR/"* ]] || refuse 'overlaps checkout'
+
+check_destination() {
+    local marker="$dest/.cjcj-docs-site" entry
+    [[ "$(realpath -m -- "$dest")" == "$dest" ]] || refuse 'destination changed'
+    [[ ! -L "$dest" ]] || refuse 'symlink'
+    [[ -e "$dest" ]] || return 0
+    [[ -d "$dest" ]] || refuse 'not a directory'
+    entry=$(find "$dest" -mindepth 1 -print -quit) || refuse 'cannot inspect directory'
+    if [[ -n "$entry" ]]; then
+        [[ -f "$marker" && ! -L "$marker" ]] || refuse 'unowned directory'
+        cmp -s "$marker" <<< 'cjcj-docs' || refuse 'invalid ownership marker'
+    fi
+}
+check_destination
 
 if [[ -n "${MDBOOK_BIN:-}" ]]; then
     MDBOOK="${MDBOOK_BIN}"
@@ -13,32 +41,46 @@ else
     exit 1
 fi
 
-echo "Using mdbook: $("${MDBOOK}" --version)"
+"${MDBOOK}" --version
 
-# Sync shared theme assets into all three books
+parent=$(dirname -- "$dest")
+mkdir -p -- "$parent"
+[[ "$(realpath -e -- "$parent")" == "$parent" ]] || refuse 'parent changed'
+work=$(mktemp -d -- "$parent/.docs-build.XXXXXXXX")
+# Never recursively remove a caller-supplied path. Keep a backup if publication fails.
+cleanup() {
+    if [[ -e "$work/previous" && -d "$work/site" ]]; then
+        if [[ -e "$dest" || -L "$dest" ]] || ! mv -T -- "$work/previous" "$dest"; then
+            echo "Previous site retained in $work/previous" >&2
+            return 1
+        fi
+    fi
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+stage="$work/site"
+mkdir "$stage"
+
+# Stage the shared theme without writing into the checkout.
 for book in guide api tools; do
-    mkdir -p "${ROOT_DIR}/books/${book}/theme"
+    mkdir -p "$work/$book/theme"
+    cp -R "$ROOT_DIR/books/$book/"{book.toml,src} "$work/$book/"
     cp "${ROOT_DIR}/theme/custom.css" \
        "${ROOT_DIR}/theme/book-switcher.css" \
        "${ROOT_DIR}/theme/book-switcher.js" \
-       "${ROOT_DIR}/books/${book}/theme/"
-done
-
-rm -rf "${SITE_DIR}"
-mkdir -p "${SITE_DIR}"
-
-# Build all 3 standalone mdBooks directly into site/{guide,api,tools}
-for book in guide api tools; do
-    echo "==> Building books/${book} -> ${SITE_DIR}/${book}"
-    "${MDBOOK}" build "${ROOT_DIR}/books/${book}" --dest-dir "${SITE_DIR}/${book}"
+       "$work/$book/theme/"
+    echo "==> Building books/$book -> $dest/$book"
+    "${MDBOOK}" build "$work/$book" --dest-dir "$stage/$book"
+    test -s "$stage/$book/index.html"
+    test -s "$stage/$book/toc.html"
 done
 
 # Copy unified portal landing page
-cp "${ROOT_DIR}/portal/index.html" "${SITE_DIR}/index.html"
+cp "${ROOT_DIR}/portal/index.html" "$stage/index.html"
 
 # Replace site/guide/index.html with a canonical redirect to first_understanding/basic.html
 # so all relative links inside the first chapter (at depth 1) always resolve accurately.
-cat > "${SITE_DIR}/guide/index.html" <<'EOF'
+cat > "$stage/guide/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -56,7 +98,7 @@ EOF
 
 # Replace site/api/index.html with a canonical redirect to std/std_module_overview.html
 # so all relative links inside the first chapter (at depth 1) always resolve accurately.
-cat > "${SITE_DIR}/api/index.html" <<'EOF'
+cat > "$stage/api/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -73,8 +115,8 @@ cat > "${SITE_DIR}/api/index.html" <<'EOF'
 EOF
 
 # Legacy compatibility redirects for pre-v0.0.6 single-book URLs
-mkdir -p "${SITE_DIR}/dev-guide/first_understanding"
-cat > "${SITE_DIR}/dev-guide/index.html" <<'EOF'
+mkdir -p "$stage/dev-guide/first_understanding"
+cat > "$stage/dev-guide/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -89,7 +131,7 @@ cat > "${SITE_DIR}/dev-guide/index.html" <<'EOF'
 </html>
 EOF
 
-cat > "${SITE_DIR}/dev-guide/first_understanding/basic.html" <<'EOF'
+cat > "$stage/dev-guide/first_understanding/basic.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -104,4 +146,10 @@ cat > "${SITE_DIR}/dev-guide/first_understanding/basic.html" <<'EOF'
 </html>
 EOF
 
-echo "Build complete: ${SITE_DIR}"
+echo cjcj-docs > "$stage/.cjcj-docs-site"
+check_destination
+if [[ -d "$dest" ]]; then
+    mv -T -- "$dest" "$work/previous"
+fi
+mv -T -- "$stage" "$dest"
+echo "Build complete: $dest"

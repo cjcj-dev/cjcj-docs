@@ -493,7 +493,7 @@ src
 export CANGJIE_HOME=/work/cangjie
 ```
 
-方法 2：在 `/root/.bashrc` 里面直接设置环境变量，如 `cjc` 放在 `/work/cangjie/bin/cjc` 目录下，则设置方法如下：
+方法 2：在 `~/.bashrc` 中设置环境变量。例如，若 `cjc` 的路径为 `/work/cangjie/bin/cjc`，则设置方法如下：
 
 ```shell
 export PATH=/work/cangjie/third_party/llvm/bin:$PATH

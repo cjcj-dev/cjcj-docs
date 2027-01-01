@@ -27,14 +27,10 @@ class PageExtractor(HTMLParser):
         name_attr = attr_map.get("name")
         if tag == "a" and name_attr:
             self.ids.add(name_attr)
-        if tag in ("a", "link"):
-            rel = (attr_map.get("rel") or "").lower()
-            if tag == "link" and rel not in ("canonical",):
-                return
-            href = attr_map.get("href")
-            if href:
-                line, _ = self.getpos()
-                self.links.append((line, tag, href))
+        href = attr_map.get("href" if tag in ("a", "link") else "src")
+        if href:
+            line, _ = self.getpos()
+            self.links.append((line, tag, href))
 
 
 def resolve_target(site_root: Path, current_html: Path, path_part: str) -> Path | None:
@@ -55,7 +51,8 @@ def resolve_target(site_root: Path, current_html: Path, path_part: str) -> Path 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify internal HTML links and #fragment anchors in rendered site.")
-    ap.add_argument("site_dir", nargs="?", default="site", type=Path, help="Rendered site directory (default: ./site)")
+    default_site = Path(str(Path(__file__).resolve().parents[1]) + "-site")
+    ap.add_argument("site_dir", nargs="?", default=default_site, type=Path, help="Rendered site directory")
     ap.add_argument("--scope", action="append", default=[], help="Optional path prefix filter under site_dir")
     args = ap.parse_args()
 
@@ -64,7 +61,7 @@ def main() -> int:
         print(f"ERROR: site_dir does not exist: {site_root}", file=sys.stderr)
         return 2
 
-    html_files = sorted(p for p in site_root.rglob("*.html") if p.name != "toc.html")
+    html_files = sorted(site_root.rglob("*.html"))
     pages: dict[Path, PageExtractor] = {}
     for html_file in html_files:
         parser = PageExtractor()
@@ -78,7 +75,7 @@ def main() -> int:
 
     scopes = [s.strip("/") for s in args.scope if s.strip("/")]
 
-    for html_file, parser in pages.items():
+    for html_file, parser in list(pages.items()):
         rel_src = html_file.relative_to(site_root).as_posix()
         if scopes and not any(rel_src == s or rel_src.startswith(s + "/") for s in scopes):
             continue
@@ -117,6 +114,9 @@ def main() -> int:
         print("  FILE:", msg)
     for msg in broken_anchors[:40]:
         print("  ANCHOR:", msg)
+    if not checked_links:
+        print("ERROR: no internal links found in the requested scope", file=sys.stderr)
+        return 2
     return 1 if (broken_files or broken_anchors) else 0
 
 

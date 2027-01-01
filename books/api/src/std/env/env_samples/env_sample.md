@@ -34,7 +34,7 @@ func printExitMessage(): Unit {
 进程 ID: 28481
 执行命令名: main
 完整命令行: [./main]
-工作目录: /root/code/workplace/cangjie
+工作目录: /home/user/workspace/cangjie
 进程即将退出，hello cangjie!
 ```
 

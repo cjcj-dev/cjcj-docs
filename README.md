@@ -7,7 +7,7 @@
 ```text
 portal/index.html             统一中文门户首页（部署至 site/index.html）
 theme/                        跨册共享样式与顶部手册切换导航栏（custom.css / book-switcher.{css,js}）
-scripts/build-all.sh          一键构建全部三册 mdBook 与门户至 ./site/
+scripts/build-all.sh          构建三册 mdBook 与门户，默认输出至仓库目录旁的 <仓库目录名>-site/
 scripts/check-links.py        校验构建后站点的全部内部链接与 #fragment 锚点
 .github/workflows/deploy.yml  GitHub Actions 构建并发布到 EdgeOne Makers
 books/
@@ -26,18 +26,20 @@ NOTICE.md                     上游署名与衍生说明
 
 ## 发布
 
-推送到 `master` 时，GitHub Actions 会构建三册手册和门户，将 `site/` 上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `master`。
+推送到 `master` 时，GitHub Actions 会构建三册手册和门户，检查本地链接和锚点。检查通过后，将同一目录上传至 EdgeOne Makers，并校验[线上站点](https://cjcj.zxilly.com/)的提交版本和页面内容。手动运行工作流时也需选择 `master`。
 
 仓库的 Actions 变量 `EDGEONE_PROJECT_ID` 指定生产项目，密钥 `EDGEONE_API_TOKEN` 使用该项目所属租户的 Makers 子令牌。
 
 ## 本地构建与预览
 
-安装 [mdBook](https://github.com/rust-lang/mdBook/releases)（推荐 `v0.5.4`）后，在仓库根目录执行：
+构建需要 Bash、GNU coreutils 和 [mdBook](https://github.com/rust-lang/mdBook/releases)（推荐 `v0.5.4`）。在仓库根目录执行：
 
 ```bash
-# 构建完整三册站点与门户首页至 ./site/，校验全部内部链接与锚点，并启动本地预览（http://localhost:8000）
-bash scripts/build-all.sh && python3 scripts/check-links.py site && python3 -m http.server -d site 8000
+export SITE_DIR="$(pwd -P)-site"
+bash scripts/build-all.sh && python3 scripts/check-links.py "$SITE_DIR" && python3 -m http.server -d "$SITE_DIR" 8000
 ```
+
+`SITE_DIR` 必须位于仓库外。请使用新目录、空目录或本脚本生成的站点目录。重新构建会替换整个站点，请勿在其中存放其他文件。
 
 如需单独热重载预览某一册手册，也可直接运行：
 
