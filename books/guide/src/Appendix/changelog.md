@@ -4,9 +4,9 @@
 
 ---
 
-## `v0.0.10`（当前版本）
+## `v0.0.10`（2027-01-01，当前版本）
 
-`wasm32-js` 改由 JavaScript 直接驱动，接入方式类似 Go 的 `wasm_exec.js` 和 Emscripten 生成的脚本。编译器新增优化报告和 JSON 诊断 v2，增量编译可在导入包接口未变时提前结束依赖检查。
+`wasm32-js` 改由 JavaScript 直接驱动，接入方式类似 Go 的 `wasm_exec.js` 和 Emscripten 生成的脚本。编译器新增优化报告和 JSON 诊断 v2，增量编译可在导入包接口未变时提前结束依赖检查；同时基于 `cjcj-formal` 形式化验证闭环修复了编译器、LLVM Pass、运行时、标准库、扩展库与工具链的一批深层边界缺陷，并完成了全仓代码模块化拆分与仓颉惯用法重构。
 
 - **WebAssembly**：生成的 `.mjs` 与浏览器编译器 SDK 直接提供原生 `cj.*` 宿主 ABI，`wasm32-js` 产物的 `wasi_snapshot_preview1` 导入数为 **0**。`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 仍分别使用标准 WASI Preview 1、0.2、0.3 接口，详见 [Wasm32 开发指南](../compile_and_build/wasm32.md)。
 - **编译器与工具链**：
@@ -15,7 +15,11 @@
   - [`cjpm map`](../../tools/cmd-tools/cjpm_manual.html#map) 增加工作区文件索引，[`cjpm show`](../../tools/cmd-tools/cjpm_manual.html#show) 查询符号签名与可能的调用位置。[`cjlint --ratchet-diff`](../../tools/cmd-tools/cjlint_manual.html#增量检查) 支持按 Git 改动行筛选报告。
 - **运行时与网络**：[Linux `io_uring`](../Net/net_overview.md) 支持按逻辑处理器分片（Per-P）、`SINGLE_ISSUER|DEFER_TASKRUN`、`SO_REUSEPORT` 和固定缓冲区注册。HTTP/1.1 按连接复用请求头解析缓冲区，预编码常用响应头。
 - **标准库与扩展库**：`HashSet` 使用 16 路 SwissTable，按组比较控制字节。字符串查找和 JSON 转义用 SWAR 一次检查多个字节。`JsonTape` 支持直接读取扁平节点数组，`URL.parse` 可单趟解析路径与查询串。
-- **跨平台修复**：按 32 位与 64 位目标的整数宽度、对象头大小和实际对齐要求生成代码，修复 `wasm32` 结构体复制时字段被清零的问题。浏览器编译器在连续编译时清理旧源码、临时 IR 和编译状态，失败后也能释放资源。
+- **跨平台修复与形式化验证加固**：
+  - 按 32 位与 64 位目标的整数宽度、对象头大小和实际对齐要求生成代码，修复 `wasm32` 结构体复制时字段被清零的问题；浏览器编译器在连续编译时清理旧源码、临时 IR 和编译状态，失败后也能释放资源。
+  - 修复 LLVM Pass 与后端多处边界问题：`CJSimpleRangeAnalysis` 在死块清理后使用 `WeakTrackingVH` 跟踪候选循环头并刷新 `LoopInfo`、`CJBarrierLowering` 校正 TypeInfo 槽位与 16 字节数组头、以及 `-O2` 常量/栈图降级边界。
+  - 修复前端/语义/模块/CHIR 解释器（循环导入检测、重导出可见性隔离、递归值类型布局、多维数组秩、泛型约束与宏调用校验、BCHIR 链接与边界检查）、运行时（`io_uring` accept 重挂与关闭双重回收、锁依赖检查表 GC/复用、`TypeInfo` 容量归一化溢出）、标准库（`DateTime` 纳秒进位、`ArrayDeque`/`heapify`、WASI P2/P3 与 macOS 进程 shim）、扩展库（HTTP `Content-Length` 严格校验、X.509 EKU/SAN 失败封闭与 DER 规范编码、`GnuBase256`/Windows FILETIME 溢出、密码套件句柄泄漏）与工具链（TOML 解析、工作区重试、`cjlint` 锁规则）多处由形式化验证检出的缺陷。
+  - 完成全仓大型源码文件模块化拆分（词法/语法、类型检查、CHIR 降级、闭包转换、Wasm/LLVM 发射、调度器、类型信息管理器、并行构建等）与仓颉惯用法重构，清理历史过程文档与遗留配置。
 
 ### 性能实测
 
