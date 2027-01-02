@@ -2,11 +2,7 @@
 
 `cjcj` 提供编译器（`cjc`）、项目管理工具（`cjpm`）、调试器（`cjdb`）、格式化工具（`cjfmt`）、静态检查工具（`cjlint`）、覆盖率与性能分析工具（`cjcov` / `cjprof`）以及语言服务器（`LSPServer`）等完整仓颉开发工具链。
 
-推荐通过仓颉版本管理器 **[`cjv`](https://github.com/Zxilly/cjv)** 一键安装与管理 `cjcj`（类似 Rust 的 `rustup`）；如需在离线、CI 或自定义目录环境中部署，也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载可重定位压缩包。
-
-> **版本提示**
->
-> 下文命令以 **`v0.0.10`** 为例；如需安装其他版本，将版本号替换为对应 Tag 即可。如需交叉编译 Android / OpenHarmony / iOS / WebAssembly，可直接通过 `cjv install cjcj -t <target>` 添加目标，或手动下载对应交叉编译整合包（参见 [交叉编译](../compile_and_build/cross_compilation.md)）。
+推荐通过仓颉版本管理器 **[`cjv`](https://github.com/Zxilly/cjv)** 一键安装与管理 `cjcj`（类似 Rust 的 `rustup`）；如需在离线、CI 或自定义目录环境中部署，也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载可重定位压缩包。如需交叉编译 Android、OpenHarmony、iOS 或 WebAssembly，可通过 `cjv install cjcj -t <target>` 添加目标，或下载对应交叉编译整合包（参见 [交叉编译](../compile_and_build/cross_compilation.md)）。
 
 ---
 
@@ -46,9 +42,9 @@ cjc --version
 ### 2. 常用 `cjv` 工具链管理命令
 
 ```bash
-cjv toolchain list-remote --channel cjcj   # 查看可用 cjcj 版本（支持 >= 0.0.2）
+cjv toolchain list-remote --channel cjcj   # 查看可用 cjcj 版本
 cjv install cjcj                           # 安装最新 cjcj 通道（必须显式带 cjcj 前缀）
-cjv install cjcj-0.0.10                    # 安装固定版本
+cjv install cjcj-<version>                 # 安装固定版本
 cjv install cjcj -c stdx                   # 安装 cjcj 及 stdx 扩展库组件
 cjv install cjcj -t wasm                   # 安装 Wasm32 交叉编译目标（还支持 android / ohos / ios）
 cjv default cjcj                           # 将 cjcj 设为默认工具链
@@ -62,14 +58,14 @@ cjv update                                 # 一键升级跟踪通道到最新�
 
 ## 方式二：从 GitHub Releases 手动下载归档安装（备选）
 
-适用于离线环境、CI 流水线或需要手动控制 SDK 解压路径的场景。所有正式发布包均托管在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest)，以**可重定位压缩包**形式分发（无需 root 权限），并附带同名 `.sha256` 校验文件。
+适用于离线环境、CI 流水线或需要手动控制 SDK 解压路径的场景。所有正式发布包均托管在 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest)，以**可重定位压缩包**形式分发（无需 root 权限），并附带同名 `.sha256` 校验文件。下文命令中的 `<version>` 请替换为 Releases 页面中的目标版本号。
 
 ### Linux（x64 / aarch64）
 
 #### 系统要求
 
 - **架构与基线**：`x86_64` 或 `aarch64` Linux，建议 glibc `>= 2.27`、Linux Kernel `>= 4.15` 及 `libstdc++ >= 6.0.24`。
-- **关于 `cjdb` 与外部依赖**：自 `v0.0.4` 起，`cjcj` 在 Linux / macOS / Windows 全平台随包内置了独立 Python 3.11 与正确配置 `$ORIGIN/../lib` RPATH 的 **LLDB 23** 调试器，不再要求宿主系统预先安装 `libpython3.11.so`；同时运行时与标准库均已彻底移除 `libboundscheck` 外部依赖。
+- **调试器与运行库**：SDK 在 Linux、macOS 与 Windows 平台均随包内置独立 Python 3.11 与配置好 `$ORIGIN/../lib` RPATH 的 **LLDB 23** 调试器，无需宿主系统预先安装 `libpython3.11.so`；运行时与标准库均为自包含实现，无外部 `libboundscheck` 依赖。
 - 若在较旧的 Linux 发行版上需要安装基础 C/C++ 开发包或使用依赖 OpenSSL 3 的 `stdx` TLS 能力，可参阅附录 [Linux 版本工具链的支持与安装](../Appendix/linux_toolchain_install.md)。
 
 #### 下载与配置
@@ -77,16 +73,18 @@ cjv update                                 # 一键升级跟踪通道到最新�
 以 `linux-x64` 为例（ARM64 请将 `linux-x64` 替换为 `linux-aarch64`）：
 
 ```bash
+VERSION="<version>"
+
 # 1. 下载 SDK 归档与 SHA-256 校验文件
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-0.0.10-linux-x64.tar.gz
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-0.0.10-linux-x64.tar.gz.sha256
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-${VERSION}-linux-x64.tar.gz"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-${VERSION}-linux-x64.tar.gz.sha256"
 
 # 2. 校验完整性
-sha256sum -c cjcj-0.0.10-linux-x64.tar.gz.sha256
+sha256sum -c "cjcj-${VERSION}-linux-x64.tar.gz.sha256"
 
 # 3. 解压至目标目录（例如 $HOME/.local/cjcj）
 mkdir -p "$HOME/.local/cjcj"
-tar -xzf cjcj-0.0.10-linux-x64.tar.gz -C "$HOME/.local/cjcj"
+tar -xzf "cjcj-${VERSION}-linux-x64.tar.gz" -C "$HOME/.local/cjcj"
 
 # 4. 激活环境变量（支持 bash / zsh / sh）
 source "$HOME/.local/cjcj/cangjie/envsetup.sh"
@@ -99,14 +97,16 @@ source "$HOME/.local/cjcj/cangjie/envsetup.sh"
 支持 macOS 12.0 及以上版本。以 Apple Silicon (`darwin-arm64`) 为例（Intel Mac 请替换为 `darwin-x64`）：
 
 ```bash
+VERSION="<version>"
+
 # 1. 下载与校验
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-0.0.10-darwin-arm64.tar.gz
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-0.0.10-darwin-arm64.tar.gz.sha256
-shasum -a 256 -c cjcj-0.0.10-darwin-arm64.tar.gz.sha256
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-${VERSION}-darwin-arm64.tar.gz"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-${VERSION}-darwin-arm64.tar.gz.sha256"
+shasum -a 256 -c "cjcj-${VERSION}-darwin-arm64.tar.gz.sha256"
 
 # 2. 解压
 mkdir -p "$HOME/.local/cjcj"
-tar -xzf cjcj-0.0.10-darwin-arm64.tar.gz -C "$HOME/.local/cjcj"
+tar -xzf "cjcj-${VERSION}-darwin-arm64.tar.gz" -C "$HOME/.local/cjcj"
 
 # 3. 若浏览器下载触发 Gatekeeper 隔离属性，可清除 quarantine 标记
 xattr -dr com.apple.quarantine "$HOME/.local/cjcj/cangjie"
@@ -123,16 +123,20 @@ xcode-select --install
 
 ### Windows（x64）
 
-1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-0.0.10-windows-x64.zip` 与 `cjcj-0.0.10-windows-x64.zip.sha256`。
+Windows 版 `cjcj` 内置基于 `llvm-mingw` 的链接工具链与运行时库，无需额外安装 MSVC 或 MinGW 即可编译并运行仓颉程序。
+
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载 `cjcj-<version>-windows-x64.zip` 与 `cjcj-<version>-windows-x64.zip.sha256`。
 2. 在 PowerShell 中校验哈希并解压：
 
 ```powershell
+$VERSION = "<version>"
+
 # 校验 SHA-256（与 .sha256 文件内容比对）
-Get-FileHash .\cjcj-0.0.10-windows-x64.zip -Algorithm SHA256
-Get-Content .\cjcj-0.0.10-windows-x64.zip.sha256
+Get-FileHash ".\cjcj-$VERSION-windows-x64.zip" -Algorithm SHA256
+Get-Content ".\cjcj-$VERSION-windows-x64.zip.sha256"
 
 # 解压到例如 C:\cjcj
-Expand-Archive -Path .\cjcj-0.0.10-windows-x64.zip -DestinationPath C:\cjcj
+Expand-Archive -Path ".\cjcj-$VERSION-windows-x64.zip" -DestinationPath C:\cjcj
 ```
 
 3. 根据所用命令行环境激活工具链：
@@ -151,8 +155,6 @@ call C:\cjcj\cangjie\envsetup.bat
 # Git Bash / MSYS2
 source /c/cjcj/cangjie/envsetup.sh
 ```
-
-> **提示**：Windows 版 `cjcj` 内置基于 `llvm-mingw` 的链接工具链与运行时库，无需额外安装 MSVC 或 MinGW 即可编译并运行仓颉程序。
 
 #### Windows 持久化环境变量（可选）
 
@@ -183,7 +185,7 @@ source /c/cjcj/cangjie/envsetup.sh
 
 ## 配置独立 `stdx` 扩展库
 
-`stdx` 提供 HTTP、TLS、JSON、加密算法、编码、模糊测试等扩展能力，随每个版本作为独立压缩包发布（原生宿主平台为 `cjcj-stdx-0.0.10-<platform>.zip`，WebAssembly 目标另提供平台无关的 `cjcj-stdx-0.0.10-wasm.zip`）。
+`stdx` 提供 HTTP、TLS、JSON、加密算法、编码、模糊测试等扩展能力，随每个版本作为独立压缩包发布（原生宿主平台为 `cjcj-stdx-<version>-<platform>.zip`，WebAssembly 目标另提供平台无关的 `cjcj-stdx-<version>-wasm.zip`）。
 
 - **通过 `cjv` 安装（推荐）**：
 
@@ -194,11 +196,13 @@ cjv install cjcj -c stdx
 - **手动下载并解压 `stdx`（备选）**：
 
 ```bash
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-stdx-0.0.10-linux-x64.zip
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-stdx-0.0.10-linux-x64.zip.sha256
-sha256sum -c cjcj-stdx-0.0.10-linux-x64.zip.sha256
+VERSION="<version>"
 
-unzip cjcj-stdx-0.0.10-linux-x64.zip -d "$HOME/.local/cjcj-stdx"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-stdx-${VERSION}-linux-x64.zip"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-stdx-${VERSION}-linux-x64.zip.sha256"
+sha256sum -c "cjcj-stdx-${VERSION}-linux-x64.zip.sha256"
+
+unzip "cjcj-stdx-${VERSION}-linux-x64.zip" -d "$HOME/.local/cjcj-stdx"
 ```
 
 解压后目录结构一般为 `<stdx_root>/<platform>_cjnative/{dynamic,static}/stdx`。

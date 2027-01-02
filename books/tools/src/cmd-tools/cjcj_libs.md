@@ -12,7 +12,7 @@
 
 ## 准备示例工程
 
-使用 `cjcj v0.0.11` 的 `cjpm`。在同一父目录下准备 `cjcj-libs` 和 `tinyapp`，在 `tinyapp` 中执行后续命令：
+准备好支持构建脚本协议的 `cjpm` 后，在同一父目录下准备 `cjcj-libs` 和 `tinyapp`，并在 `tinyapp` 中执行后续命令：
 
 ```shell
 git clone https://github.com/cjcj-dev/cjcj-libs.git

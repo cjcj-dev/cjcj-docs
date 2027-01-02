@@ -14,30 +14,30 @@
    - 托管对象引用采用着色指针编码，读写屏障在访问陈旧引用时完成自愈与转发（含预加载陈旧染色空指针自愈与弱引用 mark-bad 自愈）；编译器后端扩大了 3 指令 ZGC 读屏障内联覆盖范围，并在精确安全点区间内消除被支配的冗余对象字段与数组元素屏障。
    - 写屏障与 `cjthread` 调度热路径采用 128 字节缓存行对齐与无虚派发优化；新 TLAB 采用 **8 KiB 步进式渐进清零**，`cjthread` 跨 carrier 线程复用时自动保留 **256 KiB** 以内的已扩容协程栈（并在精确命中 `sp == stackGuard` 哨兵边界时确保至少翻倍扩容一次）。
 3. **全平台统一 M:N 轻线程调度与原生异步 I/O**
-   - 自 `v0.0.9` 起，全部 11 个原生目标（Linux、macOS、iOS、Windows、Android、OHOS）默认统一运行在 **M:N 轻线程调度器**上，彻底移除历史 1:1 系统线程回退路径。
+   - 全部 11 个原生目标（Linux、macOS、iOS、Windows、Android、OHOS）默认统一运行在 **M:N 轻线程调度器**上。
    - 调度器集成空闲处理器释放、网络轮询协同、任务批量派发、唤醒合并、丢失唤醒恢复、**空闲 `schmon` futex 自动撤防（静息 0% CPU）**以及**确定性 cgroup/PSI 并发宽度控制器**，支持大规模并发等待者。
    - 网络层直连各平台原生异步 I/O 后端（Linux 默认共享边缘触发 `epoll` + 可选 `io_uring`、macOS/iOS `kqueue`、Windows 重叠 Winsock IOCP），详见 [网络编程概述](../Net/net_overview.md)。
 4. **单趟线程握手与安全点（Handshake & Safepoint）**
    - 采用带自旋退避的单趟 STW 同步与双重检查唤醒机制，配合紧凑入口相对函数映射表（Entry-Relative StackMap），强制托管函数保留帧指针、启用 `PC_MISS` / `ZERO_ENTRIES` **fail-closed 守卫**，通过单次二分查找 `FindRow` 与栈水位线原地读取位图扫描根指针。
 5. **弹性物理内存归还（Uncommit）与编译器专用堆策略**
    - 后台 Uncommitter 线程按延迟策略将长时间空闲的堆页归还给操作系统，在峰值过后自动回落进程 RSS；对于短命批处理进程（如编译器自身），可显式关闭 Uncommit 换取吞吐。
-   - 自 `v0.0.4` 起，`cjc` 编译器进程自身在 Linux、macOS 与 Windows 全平台默认采用 **4 GB 堆下限 + `cjUncommit=0`** 的内嵌配置（用户编译出的业务程序仍使用标准默认堆配置）。
+   - `cjc` 编译器进程自身在 Linux、macOS 与 Windows 全平台默认采用 **4 GB 堆下限 + `cjUncommit=0`** 的内嵌配置（用户编译出的业务程序仍使用标准默认堆配置）。
 
 ---
 
 ## 纯仓颉自举运行时（`cjcj-runtime`）与直接仓颉 ABI
 
-自 `v0.0.8` 起，`cjcj` 在全部目标平台上以纯仓颉编写的独立运行时仓库 **[`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime)** 全面替代旧 C++ 运行时，构建期通过 [`--freestanding`](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作) 模式直接编译产出各平台原生动态库/静态库与 Wasm32 运行时（Wasm32 `rt_wasm` 堆详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-垃圾回收自举纯仓颉堆与运行时改进)）：
+`cjcj` 在全部目标平台上使用纯仓颉编写的独立运行时仓库 **[`cjcj-runtime`](https://github.com/cjcj-dev/cjcj-runtime)**，构建期通过 [`--freestanding`](../FFI/cangjie-c.md#裸机与无运行时编译--freestanding及裸指针原子操作) 模式直接编译产出各平台原生动态库/静态库与 Wasm32 运行时（Wasm32 `rt_wasm` 堆详见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-垃圾回收与纯仓颉运行时)）：
 
 - **全平台零 C++ 分层架构（14 个纯仓颉包）**：`cjcj-runtime` 不含任何 `.c` / `.cpp` / `.h` / `.hpp` 源码与 C++ 修饰符号（`_Z*`），按 L0–L4 分层组织为：
-  - L0：`rt_asm` / `rt_sys`（平台系统调用抽象与精简汇编桩；`v0.0.9` 将 x86_64 与 AArch64 统一为 ELF/Mach-O 单源汇编，并将 5 平台重复的 17 个原子操作、BSS 根槽与钩子分发收敛为目标无关 LLVM IR，总汇编规模由 13,740 行压减至 6,944 行，`-49.5%`，并引入 5 平台机器码级 `llvm-objdump` 守卫）
+  - L0：`rt_asm` / `rt_sys`（平台系统调用抽象与精简单源汇编桩，x86_64 与 AArch64 统一为 ELF/Mach-O 单源汇编，原子操作、BSS 根槽与钩子分发由目标无关 LLVM IR 生成并配机器码级 `llvm-objdump` 守卫）
   - L1：`rt_mem` / `rt_obj` / `rt_sync`
   - L2：`rt_zgc` / `rt_zgc_cycle` / `rt_eh`
   - L3：`rt_loader` / `rt_sched` / `rt_net`
   - L4：`rt_api` / `rt_diag` / `rt_wasm`
   覆盖全部 5 个宿主平台（`linux-x64`、`linux-aarch64`、`darwin-arm64`、`darwin-x64`、`windows-x64`）、移动端交叉目标（`android-aarch64`、`ohos-aarch64`/`x86_64`、`ios-aarch64`/`simulator`）与全部 Wasm32 单/多线程目标。
 - **编译器直接仓颉运行时调用约定（`--runtime-abi=cangjie`）**：`cjc` 提供 [`--runtime-abi=[legacy-c|cangjie]`](../Appendix/compile_options.md#--runtime-abilegacy-ccangjie) 选项，支持将 `TypeInfo` 类型种类查询直接降级为对 `rt_obj` 纯仓颉函数（标记 `gc-leaf-function`，调用点无需生成 `gc.statepoint`）的原生仓颉调用约定调用，并将协程休眠原语直接降级为 `rt_sync.syncSleepNanos`（省去 `CJ_MRT_Sleep` 的 `CalleeSavedStub` 过渡桩）；同时随 SDK 产出对应 `modules/*.cjo` 接口文件。
-- **零外部 `libboundscheck` 依赖**：`v0.0.9` 同步移除标准库（`std.*`）对外部 `libboundscheck` 的依赖，运行时与标准库均自包含。
+- **自包含零外部安全库依赖**：运行时与标准库（`std.*`）均采用自包含实现，无外部 `libboundscheck` 依赖。
 
 ---
 
@@ -83,7 +83,7 @@
 | 环境变量 | 默认值 | 说明 |
 |---|---|---|
 | `cjProcessorNum` | 可用 CPU 逻辑核数（受 cgroup/PSI 宽度控制器约束） | M:N 调度器最大并发处理器数，合法范围 `(0, 256]`（上限不超过硬件与配额约束）。 |
-| `cjStackSize` | 支持扩栈目标按需动态增长；非扩栈目标（macOS / iOS / Android / OHOS）默认分配 8 MiB 按需分页槽 | 单个 `cjthread` 轻量级协程栈大小（带单位如 `128KB`、`1MB`）；`v0.0.9` 起在非扩栈目标上同样生效。 |
+| `cjStackSize` | 支持扩栈目标按需动态增长；非扩栈目标（macOS / iOS / Android / OHOS）默认分配 8 MiB 按需分页槽 | 单个 `cjthread` 轻量级协程栈大小（带单位如 `128KB`、`1MB`），在扩栈与非扩栈原生目标上均生效。 |
 | `CJCJ_COSTACK_KB` | 未设置 | 直接以纯整数 KiB 覆盖初始 M:N 轻线程栈容量（优先级高于 `cjStackSize`）。 |
 | `CJCJ_STACK_GUARD` | `0`（关闭） | 设为 `1` 时为轻线程栈启用保护页并预留 64 KiB 栈溢出缓冲。 |
 | `CJCJ_IO_URING` | 未设置（默认使用共享边缘触发 `epoll`） | 仅 Linux（非 Android / OHOS）生效。设为 `1` 时尝试启用 [`io_uring`](../Net/net_overview.md#linux-上的-per-p-io_uring)，设为 `0` 时禁用。 |
@@ -111,7 +111,7 @@ MRT_GC_LOG=1 cjHeapSize=512MB ./my_service
 | `MRT_REPORT` | 指定运行时报告与日志输出文件路径（不设置时输出到控制台）。 |
 | `MRT_LOG_FILE_SIZE` | 控制单个运行时日志文件大小上限。 |
 | `DumpStackDepth` | 控制堆转储（Heap Dump）时采集的调用栈深度。 |
-| `CJCJ_GC_STRESS` | `v0.0.9` 新增。设为正整数（如 `1`）时按高频压力模式主动触发 ZGC 周期，用于验证屏障、栈图与并发回收正确性（不建议在生产环境开启）。 |
+| `CJCJ_GC_STRESS` | 设为正整数（如 `1`）时按高频压力模式主动触发 ZGC 周期，用于验证屏障、栈图与并发回收正确性（不建议在生产环境开启）。 |
 | `CJCJ_POISON_SLAB` | 设为正整数（如 `1`）时对回收后的运行时 slab 写入哨兵填充模式，辅助排查复用内存边界问题。 |
 
 ### 常见生产调优建议

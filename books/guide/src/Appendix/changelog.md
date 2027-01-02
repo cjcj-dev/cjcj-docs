@@ -35,8 +35,8 @@
 
 | 优化 | 测试场景 | 结果 |
 |---|---|---:|
-| [自举编译器静态 PGO](../compile_and_build/llvm23_opt.md#v0010-编译与代码生成优化) | 编译 `basic`、`utils`、`lex` 三个包，统计节省的时间比例 | **+5.43%** |
-| [HTTP/1.1 零分配复用池](../Net/net_overview.md#http11-长连接复用v0010) | Keep-Alive 请求吞吐量 | **+47.2%** |
+| [自举编译器静态 PGO](../compile_and_build/llvm23_opt.md#静态-pgo-与专项代码生成优化) | 编译 `basic`、`utils`、`lex` 三个包，统计节省的时间比例 | **+5.43%** |
+| [HTTP/1.1 零分配复用池](../Net/net_overview.md#http11-长连接复用与-tls-热路径设计) | Keep-Alive 请求吞吐量 | **+47.2%** |
 | [Flat JSON Tape](../../api/stdx/encoding/json/json_package_overview.html) | JSON 解析 | **4×** |
 | SWAR JSON | 字符串与整数序列化 | **1.75–1.99×** |
 | URL / Query 单趟扫描 | 解析带查询串的请求目标 | **1.71×** |
@@ -106,7 +106,7 @@
   - **`--freestanding`、`@RuntimeFn`、裸指针原子内建与 `--target-features`**：新增 `--freestanding` 裸机无运行时编译模式（内存合成零运行时 `CType` / `CPointer` / `CFunc` / `VArray` / `CString` 核心面与 19 个 C11 裸指针原子/栅栏/`volatile` 内建，直出未修饰 `@C` 符号并省略全部运行时/标准库链接依赖）；新增 `@RuntimeFn` 函数体静态证明 `gc-leaf-function` 降级；新增稳定版 `--target-features <+feat,-feat,...>` 指令集特性控制。
 - **全链路性能优化与实测验证（`N=7` 交错基准 & 40,955 例 HLT）**：
   - **标准库零 FFI 化、前端与中后端优化**：消除 `std.core` / `std.io` / `std.unicode` / `std.binary` / `std.objectpool` / `ArrayBlockingQueue` 高频 C-FFI 调用（栈上数值格式化、ASCII/UTF-8 零分配快路径、`@Frozen Thread.currentThread.id`、位打包 `AtomicUInt64` 队列槽位）及 `stdx` 编解码与 HTTP chunked 冗余拷贝；前端消除导入声明二次方排序与重复文件扫描；CHIR SROA 扩展至 `Option<T>`、嵌套结构体与聚合槽位，`std.math` 位操作直接降级为 LLVM 内建；LLVM 23 后端实现精确安全点区间内的被支配对象字段与数组元素 ZGC 屏障消除、基于 `CJFuncTable` 值的 WPD；ZGC 运行时采用单趟自旋退避 STW 握手同步并修复 `CJThreadStackSizeForLow` 精确命中 `sp == stackGuard` 边界的扩容翻倍逻辑；Wasm32 合并单函数阴影根栈帧 `alloca` 并缩减运行时静态 BSS。
-  - **[三组交错对照（`N=7`）](../compile_and_build/llvm23_opt.md#v008-编译与运行性能实测n7-交错对照)**：以 `v0.0.7` 为基准，`v0.0.8` 的 C++ 运行时和 `cjcj-runtime` 在 38 项原生负载上的几何平均加速比分别为 `1.126×` 和 `1.129×`。分项差异较大：运行时套件分别为 `1.007×` 和 `0.923×`，六个前端包的 `-O2` 冷构建分别为 `1.228×` 和 `0.888×`。
+  - **三组交错对照（`N=7`）**：以 `v0.0.7` 为基准，`v0.0.8` 的 C++ 运行时和 `cjcj-runtime` 在 38 项原生负载上的几何平均加速比分别为 `1.126×` 和 `1.129×`。分项差异较大：运行时套件分别为 `1.007×` 和 `0.923×`，六个前端包的 `-O2` 冷构建分别为 `1.228×` 和 `0.888×`。
   - **40,955 例核心 HLT 一致性验证**：覆盖 `Runtime/` + `regression/`（2,392 例）、`API/std`（7,506 例）、`API/stdx`（2,070 例）、`compiler/cli`（571 例）与 `compiler/cjnative`（28,416 例，通过 28,023 例 = **`98.62%`**），总计通过 **39,087 例（`95.44%`）**，相对 `v0.0.7` **0 未修复回归**；7 包纯仓颉 ABI `libcangjie-runtime.so` 在 `Runtime/` + `regression/` 取得 **2,296 / 2,392（`95.99%`）** 通过率，额外修复 **+17 例** `v0.0.7` 既有失败用例。
 
 ---

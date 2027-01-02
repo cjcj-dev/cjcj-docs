@@ -1,16 +1,8 @@
 # runtime 环境变量使用手册
 
-本节介绍 `runtime`（运行时）所提供的通用环境变量、运维日志与 GWP-Asan 检测配置。
+本节介绍仓颉运行时（`runtime`）提供的环境变量、异步 I/O 开关、运维日志与 GWP-Asan 内存检测配置。
 
-> **关于 `cjcj` 分代并发 ZGC、统一 M:N 调度与异步网络调优参数**
->
-> `cjcj` 默认运行分代并发 ZGC 与全平台统一 M:N 轻线程调度器，核心堆内存、物理页归还、并发线程、异步 I/O 后端与调试开关请同时参阅 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)（涵盖 `cjHeapSize`、`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold`、`cjBackupGCInterval`（默认 `0` 禁用）、`CJCJ_IO_URING`、`CJCJ_GC_STRESS`、`CJCJ_COSTACK_KB`、`CJCJ_STACK_GUARD`、`CJCJ_POISON_SLAB` 与 `MRT_GC_LOG=1`）。
->
-> 若希望将运行时默认配置直接内嵌到可执行文件中（无需部署时每次导出环境变量），可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。
->
-> 面向 WebAssembly 目标的 GC 调优与诊断环境变量（`CJ_WASM_GOGC`、`CJ_WASM_GC_STATS`、`CJ_WASM_GC_VERIFY` 等），请参见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-gc-环境变量)。
->
-> 下文中部分面向传统堆水线 GC 的遗留参数（如 `cjExemptionThreshold`、`cjHeapUtilization`、`cjHeapGrowth`、`cjAllocationRate`、`cjAllocationWaitTime`、`cjGCThreshold`、`cjGarbageThreshold`、`cjGCInterval`）仅作兼容参考。
+原生平台默认运行分代并发 ZGC 与全平台统一 M:N 轻线程调度器；关于完整的 ZGC 堆上限、软上限、物理页归还与并发回收线程调优参数（`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold` 与 `MRT_GC_LOG`），请同时参阅 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)。若希望将运行时默认配置直接内嵌到可执行文件中，可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。面向 WebAssembly 目标的 GC 调优与诊断变量（`CJ_WASM_GOGC`、`CJ_WASM_GC_STATS`、`CJ_WASM_GC_VERIFY` 等）见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-gc-环境变量)。
 
 在 Linux shell 与 macOS shell 中，可以使用以下方式设置仓颉运行时提供的环境变量：
 
@@ -71,94 +63,14 @@ export cjRegionSize=1024kb
 export cjLargeThresholdSize=1024kb
 ```
 
-### `cjExemptionThreshold`
-
-指定存活 region 的水线值，取值 (0,1]，该值与 region 的大小相乘，若 region 中存活对象的大小大于相乘后的值，则该 region 不会被回收（其中死亡对象继续占用内存）。该值指定得越大，region 被回收的概率越大，堆中的碎片空间就越少，但频繁回收 region 也会影响性能。超出范围的设置无效，仍旧使用默认值。默认值为 0.8，即 80%。
-
-例如：
-
-```shell
-export cjExemptionThreshold=0.8
-```
-
-### `cjHeapUtilization`
-
-指定仓颉堆的利用率，该参数用于 GC 后更新堆水线的参考依据之一，取值 (0, 1]，堆水线是指当堆中对象总大小达到水线值时则进行 GC。该参数指定越小，则更新后的堆水线会越高，则触发 GC 的概率会相对变低。超出范围的设置无效，仍旧使用默认值。默认值为 0.8，即 80%。
-
-例如：
-
-```shell
-export cjHeapUtilization=0.8
-```
-
-### `cjHeapGrowth`
-
-指定仓颉堆的增长率，该参数用于 GC 后更新堆水线的参考依据之一，取值必须大于 0。增长率的计算方式为 1 + cjHeapGrowth。该参数指定越大，则更新后的堆水线会越高，则触发 GC 的概率会相对变低。默认值为 0.15，表示增长率为 1.15。
-
-例如：
-
-```shell
-export cjHeapGrowth=0.15
-```
-
-### `cjAllocationRate`
-
-指定仓颉运行时分配对象的速率，该值必须大于 0，单位为 MB/s，表示每秒可分配对象的数量。默认值为 10240，表示每秒可分配 10240 MB 对象。
-
-例如：
-
-```shell
-export cjAllocationRate=10240
-```
-
-### `cjAllocationWaitTime`
-
-指定仓颉运行时分配对象时的等待时间，该值必须大于 0，支持单位为 s、ms、us、ns，推荐单位为纳秒（ns）。若本次分配对象距离上一次分配对象的时间间隔小于此值，则将等待。默认值为 1000 ns。
-
-例如：
-
-```shell
-export cjAllocationWaitTime=1000ns
-```
-
-### `cjGCThreshold`
-
-指定仓颉堆的参考水线值，支持单位为 kb（KB）、mb（MB）、gb（GB）, 取值必须为大于 0 的整数。当仓颉堆大小超过该值时，触发 GC。默认值为堆大小。
-
-例如：
-
-```shell
-export cjGCThreshold=20480KB
-```
-
-### `cjGarbageThreshold`
-
-当 GC 发生时，如果 region 中死亡对象所占比率大于此环境变量，此 region 会被放入回收候选集中，后续可被回收（如果受到其他策略影响也可能不被回收），默认值为 0.5，无量纲，支持设置的区间为[0.0, 1.0]。
-
-例如：
-
-```shell
-export cjGarbageThreshold=0.5
-```
-
-### `cjGCInterval`
-
-指定两次 GC 的间隔时间值，取值必须大于 0，支持单位为 s、ms、us、ns，推荐单位为毫秒（ms）。若本次 GC 距离上次 GC 的间隔小于此值，则本次 GC 将被忽略。该参数可以控制 GC 的频率。默认值为 150 ms。
-
-例如：
-
-```shell
-export cjGCInterval=150ms
-```
-
 ### `cjBackupGCInterval`
 
-指定 backup GC 的间隔值，取值必须大于 0，支持单位为 s、ms、us、ns，推荐单位为秒（s），当仓颉运行时在该参数设定时间内未触发 GC，则触发一次 backup GC。默认值为 240 秒，即 4 分钟。
+指定定时兜底 Major GC（backup GC）的触发间隔，支持单位为 `s`、`ms`、`us`、`ns`，推荐单位为秒（`s`）。在分代并发 ZGC 下默认值为 `0`（禁用）；设为正值后，若运行时在该时间间隔内未触发 GC，则主动触发一次兜底回收。
 
 例如：
 
 ```shell
-export cjBackupGCInterval=240s
+export cjBackupGCInterval=30s
 ```
 
 ### `cjProcessorNum`
@@ -173,7 +85,7 @@ export cjProcessorNum=2
 
 ### `cjStackSize`
 
-指定仓颉轻线程（`cjthread`）的栈大小，支持单位为 `kb`（`KB`）、`mb`（`MB`）、`gb`（`GB`），超出范围的设置无效并回退默认值。自 `v0.0.9` 起，全部原生平台均运行统一 M:N 轻线程调度器：支持动态扩栈的目标从较小的初始栈按需增长，不支持扩栈的目标（macOS、iOS、Android、OHOS）默认分配 8 MiB 按需分页槽且同样遵循 `cjStackSize` 配置。如需直接以纯整数 KiB 覆盖初始栈大小，也可设置 `CJCJ_COSTACK_KB`。
+指定仓颉轻线程（`cjthread`）的栈大小，支持单位为 `kb`（`KB`）、`mb`（`MB`）、`gb`（`GB`），超出范围的设置无效并回退默认值。全部原生平台均运行统一 M:N 轻线程调度器：支持动态扩栈的目标从较小的初始栈按需增长，不支持扩栈的目标（macOS、iOS、Android、OHOS）默认分配 8 MiB 按需分页槽且同样遵循 `cjStackSize` 配置。如需直接以纯整数 KiB 覆盖初始栈大小，也可设置 `CJCJ_COSTACK_KB`。
 
 例如：
 
@@ -181,7 +93,75 @@ export cjProcessorNum=2
 export cjStackSize=256KB
 ```
 
-### `cjcj` 运行时异步 I/O 与排错开关
+### 传统堆水线 GC 兼容参数
+
+以下参数源于传统堆水线回收器模型，在默认分代并发 ZGC 运行时下仅作兼容保留。
+
+#### `cjExemptionThreshold`
+
+指定存活 region 的水线值，取值 (0,1]，该值与 region 的大小相乘，若 region 中存活对象的大小大于相乘后的值，则该 region 不会被回收（其中死亡对象继续占用内存）。超出范围的设置无效，仍旧使用默认值 0.8。
+
+```shell
+export cjExemptionThreshold=0.8
+```
+
+#### `cjHeapUtilization`
+
+指定仓颉堆的利用率，取值 (0, 1]，默认值为 0.8。
+
+```shell
+export cjHeapUtilization=0.8
+```
+
+#### `cjHeapGrowth`
+
+指定仓颉堆的增长率，取值必须大于 0，增长率按 `1 + cjHeapGrowth` 计算，默认值为 0.15。
+
+```shell
+export cjHeapGrowth=0.15
+```
+
+#### `cjAllocationRate`
+
+指定对象分配速率参考值，单位为 MB/s，必须大于 0，默认值为 10240。
+
+```shell
+export cjAllocationRate=10240
+```
+
+#### `cjAllocationWaitTime`
+
+指定对象分配等待时间参考值，必须大于 0，支持单位为 `s`、`ms`、`us`、`ns`，默认值为 `1000ns`。
+
+```shell
+export cjAllocationWaitTime=1000ns
+```
+
+#### `cjGCThreshold`
+
+指定堆的参考水线值，支持单位为 `kb`（`KB`）、`mb`（`MB`）、`gb`（`GB`），默认值为堆大小。
+
+```shell
+export cjGCThreshold=20480KB
+```
+
+#### `cjGarbageThreshold`
+
+指定 region 死亡对象比例候选阈值，取值区间 `[0.0, 1.0]`，默认值为 0.5。
+
+```shell
+export cjGarbageThreshold=0.5
+```
+
+#### `cjGCInterval`
+
+指定两次 GC 的最小间隔时间，必须大于 0，支持单位为 `s`、`ms`、`us`、`ns`，默认值为 `150ms`。
+
+```shell
+export cjGCInterval=150ms
+```
+
+### 异步 I/O 与排错开关
 
 #### `CJCJ_IO_URING`
 

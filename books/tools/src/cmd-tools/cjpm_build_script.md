@@ -1,6 +1,6 @@
 # cjpm 构建脚本：build.cj
 
-从 `cjcj v0.0.11` 开始，`cjpm` 支持 Cargo 风格的构建脚本。需要在编译仓颉源码前生成文件、编译 C/C++ 或探测系统库时，把这些步骤写进模块的 `build.cj`。使用者仍然只需执行 `cjpm build` 或 `cjpm run`。
+`cjpm` 支持 Cargo 风格的构建脚本。需要在编译仓颉源码前生成文件、编译 C/C++ 或探测系统库时，把这些步骤写进模块的 `build.cj`。使用者仍然只需执行 `cjpm build` 或 `cjpm run`。
 
 ## 从 C 函数得到 42
 

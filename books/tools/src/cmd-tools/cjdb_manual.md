@@ -1,19 +1,12 @@
 # 调试工具
 
-`cjdb(Cangjie Debug)` 是一款基于 `lldb` 开发的仓颉程序命令行调试工具，为仓颉开发者提供断点、单步、变量求值、多线程与 `cjthread` 协程调试能力。
-
-> **`cjcj` 工具链中的 `cjdb`（v0.0.10）**
->
-> 在 `cjcj` SDK 中，`cjdb` 已随底层编译器全面升级至 **LLVM / LLDB 23.1.8**，并适配 LLVM 23 新版 `DbgRecord` 调试信息格式。此外，`cjcj` 在 Linux / macOS / Windows 全平台均随 SDK 内置了独立 Python 3.11 运行时与可重定位动态库路径（Linux 使用 `$ORIGIN/../lib` RPATH），无需宿主系统单独安装 Python 3.11 即可直接启动 `cjdb`。
-
+`cjdb(Cangjie Debug)` 是基于 **LLVM / LLDB 23.1.8** 开发的仓颉程序命令行调试工具，适配 LLVM 23 `DbgRecord` 调试信息格式，为仓颉开发者提供断点、单步、变量求值、多线程与 `cjthread` 协程调试能力。
 
 ## `cjdb` 工具获取
 
 ### 获取方式
 
-通过 `Cangjie` 的 `SDK` 获取。
-
-`cjdb` 工具在 `SDK` 中的路径：`cangjie\tools\bin` 。
+通过仓颉 SDK 获取，位于 `cangjie/tools/bin`（Windows 下为 `cangjie\tools\bin`）。Linux、macOS 与 Windows 平台的 SDK 均内置了独立 Python 3.11 运行时与可重定位动态库路径（Linux 使用 `$ORIGIN/../lib` RPATH），无需宿主系统单独安装 Python 3.11 即可直接启动 `cjdb`。
 
 ### 使用举例
 
@@ -854,49 +847,9 @@ attach 29551
 
     其中 `arg_x` 并非是一个可打印的成员变量，`Enum` 内实际并没有命名为 `arg_x` 的成员变量。
 
-4. 仓颉 `cjdb` 基于 `lldb` 构建，所以支持 `lldb` 原生基础功能，详情见 [lldb 官方文档](https://lldb.llvm.org)。
+4. 仓颉 `cjdb` 基于 LLDB 23 构建，支持 `lldb` 原生基础功能，详情见 [lldb 官方文档](https://lldb.llvm.org)。
 
-5. 如果开发者在高于 `llvm15.0.4` 版本的系统环境上运行，可能会遇到不兼容的问题和风险，如 `C` 语言互操作场景，`cjdb` 无法正常解析 `C` 代码的文件和行号信息。
-
-    ```c
-    int32_t cfoo()
-    {
-        printf("cfoo\n");
-        return 0;
-    }
-    ```
-
-    ```cangjie
-    foreign func cfoo(): Int32
-    unsafe main() {
-        cfoo()
-    }
-    ```
-
-    ```shell
-    # step 1: 使用系统自带 clang 版本编译 c 文件，生成 dylib
-    clang -g -shared cffi.c -o libcffi.dylib
-    # step 2: 使用 cjc 版本编译 cj 文件并连接 c 语言动态库
-    cjc -g test.cj -L. -lcffi -o test
-    # step 3: 使用 cjdb 调试 test 文件，由于调试信息不兼容导致无法调试 c 代码
-    cjdb test
-    ```
-
-    ```text
-    (cjdb) target create "test"
-    Current executable set to 'test' (x86_64).
-    (cjdb) b cfoo
-    Breakpoint 1: where = libcffi.dylib`cfoo + 4, address = 0x0000000000000f84
-    (cjdb) r
-    Process 3133 launched: 'test' (x86_64)
-    Process 3133 stopped
-    * thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
-        frame #0: 0x00000001000a6f84 libcffi.dylib`cfoo
-      1    foreign func cfoo(): Int32
-      2    unsafe main() {
-      3        cfoo()
-    -> 4    }
-    ```
+5. 在与 C 语言互操作的混合调试场景下，若 C 侧动态库或目标文件由与当前工具链 DWARF 版本不兼容的外部编译器构建，可能出现 C 源码文件与行号信息无法解析的情况；建议统一使用与当前工具链兼容的 Clang / GCC 调试信息格式（如 `-gdwarf-4` 或 `-gdwarf-5`）。
 
 ## FAQ
 

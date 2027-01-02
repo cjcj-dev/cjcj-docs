@@ -251,7 +251,7 @@ Hello World
 - `noColor` 错误信息默认格式输出（无颜色）
 - `json` 以 JSON 格式输出诊断信息
 
-`v0.0.10` 起，`cjc --diagnostic-format=json main.cj` 输出 JSON 诊断 v2。每条诊断保留 `DiagKind`、`Severity` 等原有字段，并增加以下字段：
+`cjc --diagnostic-format=json main.cj` 输出 JSON 诊断 v2。每条诊断保留 `DiagKind`、`Severity` 等字段，并包含以下结构化字段：
 
 | 字段 | 含义 |
 |---|---|
@@ -728,30 +728,26 @@ $ cjc test.cj --pgo-instr-use=default.profdata -o testOptimized
 - `<os>` 表示目标平台的操作系统，例如 `Linux`，`Win32` 等；
 - `<env>` 表示目标平台的 ABI 或标准规范，用于更细粒度地区分同一操作系统的不同运行环境，例如 `gnu`，`musl` 等。在操作系统不需要根据 `<env>` 进行更细地区分的时候，此项也可以省略。
 
-目前，`cjc` 已支持交叉编译的本地平台和目标平台如下表所示：
+`cjc` 支持交叉编译的常见宿主与目标组合如下表所示（完整整合包矩阵与部署说明参见 [交叉编译](../compile_and_build/cross_compilation.md)）：
 
-| 本地平台 (host)    | 目标平台 (target)   | 支持的软件包 |
-| ------------------ | ------------------ | ------ |
-| x86_64-linux-gnu   | x86_64-windows-gnu     | cangjie-sdk-linux-x64-x.y.z.tar.gz |
-| x86_64-linux-gnu   | aarch64-linux-android26     | cangjie-sdk-linux-x64-android-x.y.z.tar.gz |
-| aarch64-linux-gnu   | x86_64-windows-gnu     | cangjie-sdk-linux-aarch64.x.y.z.tar.gz |
-| x86_64-apple-darwin | aarch64-linux-android26 | cangjie-sdk-mac-x64-android.x.y.z.tar.gz |
-| x86_64-windows-gnu | aarch64-linux-android26 | cangjie-sdk-windows-x64-android.x.y.z.tar.gz |
-| aarch64-apple-darwin | aarch64-linux-android26 | cangjie-sdk-mac-aarch64-android.x.y.z.tar.gz |
-| aarch64-apple-darwin | arm-linux-android23 | cangjie-sdk-mac-aarch64-android.x.y.z.tar.gz |
-| aarch64-apple-darwin | aarch64-apple-ios | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
-| aarch64-apple-darwin | aarch64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
-| aarch64-apple-darwin | x86_64-apple-ios-simulator | cangjie-sdk-mac-aarch64-ios.x.y.z.tar.gz |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasi / wasm32-wasip1 / wasm32-unknown-wasi / wasm32-unknown-wasip1 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip2 / wasm32-unknown-wasip2 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-wasip3 / wasm32-unknown-wasip3 | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
-| x86_64-linux-gnu / aarch64-apple-darwin / x86_64-windows-gnu | wasm32-js / wasm32-unknown-js | cjcj-x.y.z-\<host\>-wasm.{tar.gz,zip} |
+| 本地平台 (host) | 目标平台 (target) | 对应整合 SDK 归档 |
+| --- | --- | --- |
+| `x86_64-unknown-linux-gnu` | `x86_64-w64-mingw32` | `cjcj-<version>-linux-x64.tar.gz` |
+| `x86_64-unknown-linux-gnu` | `aarch64-linux-android<api>` | `cjcj-<version>-linux-x64-android.tar.gz` |
+| `x86_64-unknown-linux-gnu` | `aarch64-linux-ohos` / `x86_64-linux-ohos` | `cjcj-<version>-linux-x64-ohos.tar.gz` |
+| `aarch64-unknown-linux-gnu` | `x86_64-w64-mingw32` | `cjcj-<version>-linux-aarch64.tar.gz` |
+| `aarch64-apple-darwin` | `aarch64-apple-ios` / `aarch64-apple-ios-simulator` / `x86_64-apple-ios-simulator` | `cjcj-<version>-darwin-arm64-ios.tar.gz` |
+| `aarch64-apple-darwin` | `aarch64-linux-android<api>` | `cjcj-<version>-darwin-arm64-android.tar.gz` |
+| `aarch64-apple-darwin` | `aarch64-linux-ohos` | `cjcj-<version>-darwin-arm64-ohos.tar.gz` |
+| `x86_64-w64-mingw32` | `aarch64-linux-android<api>` / `x86_64-unknown-linux-gnu` | `cjcj-<version>-windows-x64-android.zip` |
+| `x86_64-w64-mingw32` | `aarch64-linux-ohos` / `x86_64-linux-ohos` | `cjcj-<version>-windows-x64-ohos.zip` |
+| `x86_64-unknown-linux-gnu` / `aarch64-apple-darwin` / `x86_64-w64-mingw32` | `wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js` | `cjcj-<version>-<host>-wasm.{tar.gz,zip}` |
 
-在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及可以在本地平台上运行的、向该目标平台编译的对应 Cangjie SDK 版本。
+在使用 `--target` 指定目标平台进行交叉编译之前，请准备好对应目标平台的交叉编译工具链，以及包含相应目标库的 SDK。
 
 ### `--target-cpu <value>`, `-mcpu <value>`, `-march <value>`
 
-指定编译目标的 CPU 类型或微架构指令集级别（自 `v0.0.9` 起为稳定选项，无需配合 `--experimental`；`-mcpu` 与 `-march` 为同义别名）。
+指定编译目标的 CPU 类型或微架构指令集级别（稳定选项，无需配合 `--experimental`；`-mcpu` 与 `-march` 为同义别名）。
 
 指定编译目标的 CPU 类型时，编译器在生成二进制时会尝试使用该 CPU 类型特有的扩展指令集，并尝试应用适用于该 CPU 类型的优化。为某个特定 CPU 类型生成的二进制通常会失去可移植性，该二进制可能无法在其他（拥有相同架构指令集的）CPU 上运行。
 
@@ -1079,9 +1075,9 @@ cjc -O2 --opt-remarks=remarks.json main.cj -o app
 cjc -O2 --time-trace=trace.json main.cj -o app
 ```
 
-### `--sanitize==[address|thread|hwsaddress]` <sup>[frontend]</sup>
+### `--sanitize=[address|thread|hwaddress]` <sup>[frontend]</sup>
 
-用于开启 sanitizer 编译期间插桩功能，运行时检测程序中的各种错误。并链接对应 sanitizer 的库。使用该选项前需下载支持 sanitizer 功能的专属 SDK 包（如 cangjie-sdk-linux-aarch64-sanitizer.tar.gz），并确保 SDK 已正确部署。
+用于开启 sanitizer 编译期间插桩功能，运行时检测程序中的各种错误并链接对应 sanitizer 运行时库。使用该选项前需确保当前 SDK 包含对应目标平台的 sanitizer 运行时目录并已正确部署。
 
 - `--sanitize=address` 用于检测内存错误，对应 sdk 中的 cangjie/runtime/lib/linux_aarch64_cjnative/asan 目录。
 - `--sanitize=thread` 用于检测数据竞争，对应 sdk 中的 cangjie/runtime/lib/linux_aarch64_cjnative/tsan 目录。

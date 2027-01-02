@@ -2,32 +2,11 @@
 
 ## 功能简介
 
-`cjpm(Cangjie Project Manager)` 是仓颉语言的项目管理工具，用于对仓颉项目模块系统进行管理与维护，涵盖模块初始化、依赖检查与更新等操作。它提供统一的编译入口，支持增量编译、并行编译等，支持自定义编译命令。
-
-从 `cjcj v0.0.11` 开始，可用 [build.cj 构建脚本](cjpm_build_script.md) 在编译前生成文件、声明重跑条件和传递链接参数。编译 C/C++、调用 CMake、查找系统库等示例见 [cjcj-libs 构建脚本库](cjcj_libs.md)。
-
-> **`cjcj v0.0.10` 中的 `cjpm` 说明**
->
-> - **默认 LLD 链接器**：`cjcj` 工具链默认使用 LLD 链接器并移除外部 `libboundscheck` 依赖，无需在 `cjpm.toml` 中额外配置外部安全库路径。
-> - **WebAssembly (`wasm32-wasi` / `wasm32-wasip2` / `wasm32-wasip3` / `wasm32-js`) 工程**：安装对应宿主平台的 `*-wasm` SDK 后，可通过 `cjpm build --target=wasm32-wasi`、`--target=wasm32-wasip2`、`--target=wasm32-wasip3` 或 `--target=wasm32-js` 交叉构建 Wasm 产物，并在 `cjpm.toml` 的 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-0.0.10-wasm.zip` 扩展库，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
-> - 所有原生目标均可在 `cjpm.toml` 的 `compile-option` 中传入 `--experimental --enable-local-mode`，包括交叉编译到 OpenHarmony（`*-ohos`）的场景。OHOS 宿主版编译器目前不提供此选项，Wasm32 目标不支持局部区域分配。库接口的条件编译选项 `--cfg "local_mode_api=on"` 另见[局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)。
+`cjpm(Cangjie Project Manager)` 是仓颉语言的项目管理工具，用于对仓颉项目模块系统进行管理与维护，涵盖模块初始化、依赖检查与更新、工作区索引与符号查询等操作。它提供统一的编译入口，支持增量编译、并行编译、多目标交叉构建，并支持通过 [build.cj 构建脚本](cjpm_build_script.md) 在编译前生成文件、声明重跑条件和传递链接参数（编译 C/C++、调用 CMake、查找系统库等配套库与示例见 [cjcj-libs 构建脚本库](cjcj_libs.md)）。
 
 ## 输出语言
 
 `cjpm` 支持 `--lang=<auto|zh|en>`（或 `--lang <auto|zh|en>`），例如 `cjpm --lang=zh build`。显式参数优先于环境变量；`auto` 依次检查 `CJCJ_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`，Windows 再使用 UI 语言，无法判断时使用英文。该设置只影响终端帮助、日志和诊断文本，JSON 等机器可读输出的字段名、枚举值与 `severity` 保持稳定。`--` 后的参数不再按 `cjpm` 选项解析。
-
-## v0.0.10 编译目标与选项
-
-`cjpm build` 和 `cjpm test` 将 `--target` 与包配置中的 `compile-option` 传递给 `cjc`。`*-wasm` SDK 同时支持 `wasm32-js`（JavaScript 宿主）、`wasm32-wasi`（WASI Preview 1）、`wasm32-wasip2`（WASI 0.2 组件）和 `wasm32-wasip3`（WASI 0.3 异步组件）：
-
-```shell
-cjpm build --target=wasm32-js
-cjpm build --target=wasm32-wasi
-cjpm build --target=wasm32-wasip2
-cjpm build --target=wasm32-wasip3
-```
-
-需要传递新编译选项时，将其写入入口模块适用的 `compile-option` 或 `override-compile-option`，例如 `--freestanding`、`--runtime-abi=cangjie`、`--target-features=<features>`、`--wasm-async`、`--wasm-wit=<path>` 与 `--wasm-world=<name>`。选项约束以 [`cjc` 编译选项](../../guide/Appendix/compile_options.html)为准。
 
 ## 使用说明
 
@@ -1121,7 +1100,7 @@ main(): Int64 {
 compile-option = "-O1 -V"
 ```
 
-这里填入的命令会在 `build` 执行时插入到编译命令中间，多个命令可以用空格隔开。可用的命令参考《仓颉编程语言开发指南》的[编译选项](../../guide/Appendix/compile_options.html)章节内容。
+这里填入的命令会在 `build` 执行时插入到编译命令中间，多个命令可以用空格隔开。例如，可在此传入 `--freestanding`、`--runtime-abi=cangjie`、`--target-features=<features>`、`--wasm-async`、`--wasm-wit=<path>` 与 `--wasm-world=<name>` 等选项；在原生目标（含交叉编译到 OpenHarmony `*-ohos`）上也可传入 `--experimental --enable-local-mode` 开启[局部内存管理（Local Mode）](../../guide/local_mode/local_mode.html)（OHOS 宿主版编译器暂不提供该选项，Wasm32 目标不支持局部区域分配；库接口的条件编译开关 `--cfg "local_mode_api=on"` 按需配置）。完整的选项说明与约束参考 [`cjc` 编译选项](../../guide/Appendix/compile_options.html)。
 
 ### "override-compile-option"
 
@@ -1147,6 +1126,8 @@ override-compile-option = "-O1 -V"
 ```text
 link-option = "-z noexecstack -z relro -z now --strip-all"
 ```
+
+工具链默认使用 LLD 链接器，运行时与标准库均为自包含实现，无需在 `cjpm.toml` 中额外配置外部安全库路径。
 
 > **注意：**
 >
@@ -2222,7 +2203,7 @@ main(): Int64 {
 
 ## 构建脚本
 
-新项目可在 `cjpm.toml` 旁编写 `build.cj`。`cjpm` 在宿主平台编译并运行脚本，读取标准输出中的 `cjpm::` 指令，再编译目标模块。详见 [输入环境变量](cjpm_build_script.md#输入环境变量)、[标准输出指令](cjpm_build_script.md#标准输出指令)、[增量缓存](cjpm_build_script.md#增量缓存) 和 [从 build.py 或 CMakeLists.txt 迁移](cjpm_build_script.md#从-buildpy-或-cmakeliststxt-迁移)。
+模块可在 `cjpm.toml` 同级编写 `build.cj`。`cjpm` 在宿主平台编译并运行脚本，读取标准输出中的 `cjpm::` 指令以声明重跑条件、生成代码或传递编译与链接参数，再编译目标模块。完整协议与示例见 [cjpm 构建脚本：build.cj](cjpm_build_script.md)（含 [输入环境变量](cjpm_build_script.md#输入环境变量)、[标准输出指令](cjpm_build_script.md#标准输出指令)、[增量缓存](cjpm_build_script.md#增量缓存) 和 [从 build.py 或 CMakeLists.txt 迁移](cjpm_build_script.md#从-buildpy-或-cmakeliststxt-迁移)）；编译 C/C++、复用 CMake 工程和查找系统库可使用 [cjcj-libs 构建脚本库](cjcj_libs.md)。
 
 ### 命令前后钩子
 
@@ -2618,6 +2599,17 @@ output-type = "static"
     ```
 
 5. 将二进制产物导入到目标平台，即可正常运行。
+
+对于 WebAssembly 工程，安装对应宿主平台的 `*-wasm` 整合 SDK 后，即可直接针对四个 Wasm32 目标执行交叉构建与测试：
+
+```shell
+cjpm build --target=wasm32-js      # JavaScript 宿主（浏览器 / Node.js）
+cjpm build --target=wasm32-wasi    # WASI Preview 1
+cjpm build --target=wasm32-wasip2  # WASI 0.2 组件
+cjpm build --target=wasm32-wasip3  # WASI 0.3 异步组件
+```
+
+如需在 Wasm32 工程中使用 `stdx` 扩展库，可在 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-<version>-wasm.zip` 解压目录，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
 
 > **注意：**
 >

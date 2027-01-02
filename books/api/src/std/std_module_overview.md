@@ -34,7 +34,7 @@
 | Android       | aarch64   | Android API 23 或更高版本 |
 | Android       | x86_64    | Android API 26 或更高版本 |
 | Android       | arm32     | Android API 23 或更高版本 |
-| WebAssembly   | wasm32    | `wasm32-wasi`（36 包）、`wasm32-wasip2` / `wasm32-wasip3`（37 包，含 `std.net`）、`wasm32-js`（35 包，支持浏览器与 Node.js；分包支持矩阵见 [WebAssembly 开发指南](../../guide/compile_and_build/wasm32.html)） |
+| WebAssembly   | wasm32    | `wasm32-wasi`（37 包）、`wasm32-wasip2` / `wasm32-wasip3`（38 包，含 `std.net`）、`wasm32-js`（36 包，支持浏览器与 Node.js；全部目标均含纯仓颉 `std.ast`，分包支持矩阵见 [WebAssembly 开发指南](../../guide/compile_and_build/wasm32.html)） |
 
 ## 使用指导
 

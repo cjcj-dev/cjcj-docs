@@ -163,9 +163,9 @@ public foreign class HostBox {
 
 ### 宿主 JS 适配器 API、流式编译与打包器兼容
 
-`v0.0.10` 的 `wasm32-js` 运行时直接从 `cj` 模块导入 `cj.read`、`cj.write`、`cj.clock_mono_ns` 和 `cj.random_fill` 等函数。生成的 `.mjs` 与浏览器 SDK 均实现这套宿主 ABI。`@JS` 用于声明业务代码调用的 JavaScript 接口，无需为运行时函数逐项声明 `@JS`。
+`wasm32-js` 运行时直接从 `cj` 模块导入 `cj.read`、`cj.write`、`cj.clock_mono_ns` 和 `cj.random_fill` 等基础宿主函数，生成的 `.mjs` 与浏览器 SDK 均实现这套宿主 ABI，不依赖 `wasi_snapshot_preview1`。`@JS` 用于声明业务代码调用的 JavaScript 接口，无需为运行时函数逐项声明 `@JS`。
 
-升级时请用同一版 SDK 重新链接 `.wasm` 并生成配套的 `.mjs`。若自行实例化模块，可用 [`WebAssembly.Module.imports`](../compile_and_build/wasm32.md#2-编译并运行-wasm32-js-模块与进程内单元测试) 检查导入表。新产物不导入 `wasi_snapshot_preview1`。用浏览器 SDK 的 `runWasmProgram` 运行旧版 WASI 模块时，需自行提供 `imports.wasi_snapshot_preview1`。
+部署时需保持 `.wasm` 与配套 `.mjs` 来自同一版 SDK。若自行实例化模块，可用 [`WebAssembly.Module.imports`](../compile_and_build/wasm32.md#2-编译并运行-wasm32-js-模块与进程内单元测试) 检查 `cj.*` 导入表；若通过浏览器 SDK 的 `runWasmProgram` 运行外部 WASI 模块，则需自行提供 `imports.wasi_snapshot_preview1`。
 
 生成的 `<stem>.mjs` 模块对外暴露以下标准辅助接口：
 
@@ -189,7 +189,7 @@ public foreign class HostBox {
 
 ### 在浏览器内直接编译并调用 `@JSExport`（`cjc-browser-sdk.mjs`）
 
-除在本地命令行运行 `cjc --target=wasm32-js` 外，`v0.0.10` 提供的纯 ESM 浏览器编译器 SDK（`cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz`）还支持在浏览器内存中直接编译包含 `@JSExport` 的仓颉源码并通过 `calls` 参数立即调用导出函数或构造导出类（完整双模式配置、`playground.html` 与特性探测 API 见 [浏览器端 Wasm 编译器 SDK](../compile_and_build/wasm32.md#浏览器端-wasm-编译器-sdkwasm32-js-browser-compiler-sdk)）：
+除在本地命令行运行 `cjc --target=wasm32-js` 外，纯 ESM 浏览器编译器 SDK（`cjcj-v<version>-wasm32-js-browser-sdk.tar.gz`）还支持在浏览器内存中直接编译包含 `@JSExport` 的仓颉源码并通过 `calls` 参数立即调用导出函数或构造导出类（完整双模式配置、`playground.html` 与特性探测 API 见 [浏览器端 Wasm 编译器 SDK](../compile_and_build/wasm32.md#浏览器端-wasm-编译器-sdkwasm32-js-browser-compiler-sdk)）：
 
 ```javascript
 import { createCjcBrowserCompiler } from "./cjc-browser-sdk.mjs";

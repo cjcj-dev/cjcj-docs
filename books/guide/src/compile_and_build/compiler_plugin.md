@@ -1,6 +1,6 @@
 # 编译器插件（`cjcj.plugin`）
 
-自 `v0.0.9` 起，`cjcj` 开放完整的编译器插件体系。开发者可基于公开 SDK 包 `cjcj.plugin` 编写在编译期介入解析、语义检查与 CHIR 中间表示（IR）改写的插件，并将其构建为**宿主原生动态库**（`.so` / `.dylib` / `.dll`）或**沙箱化 WASI WebAssembly 模块**（`.wasm`），同时无缝接入 `cjc`、`cjpm` 与 `LSPServer`。
+`cjcj` 提供完整的编译器插件体系。开发者可基于公开 SDK 包 `cjcj.plugin` 编写在编译期介入解析、语义检查与 CHIR 中间表示（IR）改写的插件，并将其构建为**宿主原生动态库**（`.so` / `.dylib` / `.dll`）或**沙箱化 WASI WebAssembly 模块**（`.wasm`），同时无缝接入 `cjc`、`cjpm` 与 `LSPServer`。
 
 ---
 

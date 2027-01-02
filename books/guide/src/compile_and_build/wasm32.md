@@ -2,12 +2,12 @@
 
 `cjcj` 内置端到端的 **WebAssembly (`wasm32`)** 编译后端与专用运行时，无需依赖外部 Emscripten 工具链即可直接将仓颉代码编译为独立 `.wasm` 核心模块或 WASI 0.2 / 0.3 组件，并在 WASI 宿主（Wasmtime / Node.js 等）或浏览器 / Node.js JS 环境中运行；同时提供纯 ESM 的**浏览器端双模式编译器 SDK**（`cjc-browser-sdk.mjs`），可在浏览器内直接将 `.cj` 源码编译为 `.wasm` 并沙箱执行。
 
-`v0.0.10` 的四个 Wasm32 目标默认使用纯仓颉自举堆（`rt_wasm`）。浏览器和 Node.js 可直接使用 `wasm32-js`。使用 WASI 宿主时，按接口版本选择目标。
+四个 Wasm32 目标默认使用纯仓颉自举堆（`rt_wasm`）。浏览器和 Node.js 可直接使用 `wasm32-js`；使用 WASI 宿主时，按接口版本选择目标：
 
-- **`wasm32-wasi`（WASI Preview 1）**：内置 **36 个 `std.*` 标准库包**与 **23 个 `stdx.*` 扩展包**（涵盖文件系统、并发集合、对象池、数据库抽象、`WeakRef`、运行时统计、静态纯 C PCRE2 正则、进程内 `std.unittest`、JSON、纯 C99 摘要/国密 SM4 加密与静态 zlib/tar 压缩）。
-- **`wasm32-wasip2`（WASI 0.2 / Component Model）**：直接产出经校验的 WebAssembly 组件（Command 与 Reactor），支持 `--wasm-wit`、`--wasm-world` 与 `--wasm-adapter`；内置 **37 个 `std.*` 标准库包**（含基于 `wasi:sockets` 的 **`std.net`** TCP/UDP 网络套接字）以及 **25 个 `stdx.*` 扩展包**（含 **`stdx.net`** 与基于 `wasi:http/outgoing-handler` 的 **`stdx.net.http`** 客户端）。
-- **`wasm32-wasip3`（WASI 0.3 / Component Model Async，`v0.0.8` 新增）**：原生支持 **WASI 0.3 异步组件模型**（默认开启 `--wasm-async`，导出 `wasi:cli/run@0.3.0` 异步入口），运行时将 `Task`、`Future`、监视器等待、定时器以及 `stream<u8>` / `future<u32>` 传输统一挂起在 Component Model `waitable-set` 上实现协作式异步重叠执行；内置 **37 个 `std.*` 标准库包**（`std.net` 直连 **`wasi:sockets@0.3.0`** TCP / UDP / 域名解析）与 **25 个 `stdx.*` 扩展包**（`stdx.net.http` 直连 **`wasi:http@0.3.0`** 客户端），驱动直接完成 WASI 0.3 组件编码与 `wasm-tools` 校验。
-- **`wasm32-js`（浏览器 / Node.js）**：通过原生 `cj.*` 宿主 ABI 调用 JavaScript，内置 **35 个 `std.*` 标准库包**（含无文件系统依赖的纯内存进程内 **`std.unittest`**）与 **20 个 `stdx.*` 扩展包**；支持 `@JS[global / property / getter / setter]` 全局与属性互操作、浏览器 `WebAssembly.compileStreaming` 流式加载、`--wasm-jspi`、`--wasm-wide-arithmetic`、`--wasm-fp16`、`--wasm-tail-call`、`--wasm-relaxed-simd` 以及编译器全自动跨调用链克隆的多栈并发 JSPI（`--experimental --wasm-stack-switching`）；并单独分发 **`cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz`** 浏览器内编译器 SDK。
+- **`wasm32-wasi`（WASI Preview 1）**：内置 **37 个 `std.*` 标准库包**与 **23 个 `stdx.*` 扩展包**（涵盖文件系统、纯仓颉 `std.ast`、并发集合、对象池、数据库抽象、`WeakRef`、运行时统计、静态纯 C PCRE2 正则、进程内 `std.unittest`、JSON、纯 C99 摘要/国密 SM4 加密与静态 zlib/tar 压缩）。
+- **`wasm32-wasip2`（WASI 0.2 / Component Model）**：直接产出经校验的 WebAssembly 组件（Command 与 Reactor），支持 `--wasm-wit`、`--wasm-world` 与 `--wasm-adapter`；内置 **38 个 `std.*` 标准库包**（含基于 `wasi:sockets` 的 **`std.net`** TCP/UDP 网络套接字）以及 **25 个 `stdx.*` 扩展包**（含 **`stdx.net`** 与基于 `wasi:http/outgoing-handler` 的 **`stdx.net.http`** 客户端）。
+- **`wasm32-wasip3`（WASI 0.3 / Component Model Async）**：原生支持 **WASI 0.3 异步组件模型**（默认开启 `--wasm-async`，导出 `wasi:cli/run@0.3.0` 异步入口），运行时将 `Task`、`Future`、监视器等待、定时器以及 `stream<u8>` / `future<u32>` 传输统一挂起在 Component Model `waitable-set` 上实现协作式异步重叠执行；内置 **38 个 `std.*` 标准库包**（`std.net` 直连 **`wasi:sockets@0.3.0`** TCP / UDP / 域名解析）与 **25 个 `stdx.*` 扩展包**（`stdx.net.http` 直连 **`wasi:http@0.3.0`** 客户端），驱动直接完成 WASI 0.3 组件编码与 `wasm-tools` 校验。
+- **`wasm32-js`（浏览器 / Node.js）**：通过原生 `cj.*` 宿主 ABI 调用 JavaScript，内置 **36 个 `std.*` 标准库包**（含纯仓颉 `std.ast` 与无文件系统依赖的纯内存进程内 **`std.unittest`**）与 **20 个 `stdx.*` 扩展包**；支持 `@JS[global / property / getter / setter]` 全局与属性互操作、浏览器 `WebAssembly.compileStreaming` 流式加载、`--wasm-jspi`、`--wasm-wide-arithmetic`、`--wasm-fp16`、`--wasm-tail-call`、`--wasm-relaxed-simd` 以及编译器自动跨调用链克隆的多栈并发 JSPI（`--experimental --wasm-stack-switching`）；并单独分发 **`cjcj-v<version>-wasm32-js-browser-sdk.tar.gz`** 浏览器内编译器 SDK。
 
 ---
 
@@ -23,11 +23,11 @@ cjv install cjcj -t wasm
 
 ### 2. 手动下载 `-wasm` 整合 SDK（备选）
 
-也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载对应宿主平台的 `-wasm` 整合包。自 `v0.0.8` 起，三个发行目标（`linux-x64-wasm`、`darwin-arm64-wasm`、`win32-x64-wasm`）统一打包完整宿主 SDK 以及全部四个 Wasm 目标（**`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3`、`wasm32-js`**）的预编译标准库与运行时、`wasm-ld`、`wasi-sysroot`（含 Preview 1 与 Preview 2/3 组件适配器及网络绑定）、宿主端 `tools/wasm/wasm-tools`（及 `tools/wasm/p3/wasm-tools` P3 校验器）和内置 WASI 运行脚本 `tools/wasm/run_wasi.mjs`，无需额外下载独立 P2/P3 工具链：
+也可从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 手动下载对应宿主平台的 `-wasm` 整合包。三个发行目标（`linux-x64-wasm`、`darwin-arm64-wasm`、`win32-x64-wasm`）统一打包完整宿主 SDK 以及全部四个 Wasm 目标（**`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3`、`wasm32-js`**）的预编译标准库与运行时、`wasm-ld`、`wasi-sysroot`（含 Preview 1 与 Preview 2/3 组件适配器及网络绑定）、宿主端 `tools/wasm/wasm-tools`（及 `tools/wasm/p3/wasm-tools` P3 校验器）和内置 WASI 运行脚本 `tools/wasm/run_wasi.mjs`，无需额外下载独立 P2/P3 工具链：
 
-- Linux x64（`linux-x64-wasm`）：`cjcj-0.0.10-linux-x64-wasm.tar.gz`
-- macOS Apple Silicon（`darwin-arm64-wasm`）：`cjcj-0.0.10-darwin-arm64-wasm.tar.gz`
-- Windows x64（`win32-x64-wasm`）：`cjcj-0.0.10-windows-x64-wasm.zip`
+- Linux x64（`linux-x64-wasm`）：`cjcj-<version>-linux-x64-wasm.tar.gz`
+- macOS Apple Silicon（`darwin-arm64-wasm`）：`cjcj-<version>-darwin-arm64-wasm.tar.gz`
+- Windows x64（`win32-x64-wasm`）：`cjcj-<version>-windows-x64-wasm.zip`
 
 解压并激活 `envsetup` 即可开始编译四个 Wasm 目标（安装方法见 [安装与环境配置](../first_understanding/install.md)，其他目标的交叉编译包见 [交叉编译](./cross_compilation.md)）。
 
@@ -38,11 +38,11 @@ cjv install cjcj -t wasm
 
 如需在 Wasm32 项目中使用 `stdx.encoding.json`、`stdx.net.http`（`wasm32-wasip2` / `wasm32-wasip3`）、`stdx.crypto.*`、`stdx.compress.zlib`、`stdx.effect` 等扩展库，可额外下载平台无关的独立扩展包：
 
-- `cjcj-stdx-0.0.10-wasm.zip`（附带 `.sha256` 校验文件，具体链接方式见下文 [使用独立 Wasm32 `stdx` 扩展库](#使用独立-wasm32-stdx-扩展库)）
+- `cjcj-stdx-<version>-wasm.zip`（附带 `.sha256` 校验文件，具体链接方式见下文 [使用独立 Wasm32 `stdx` 扩展库](#使用独立-wasm32-stdx-扩展库)）
 
 如需在浏览器前端或在线 Playground 中直接编译并执行仓颉代码，可下载独立的浏览器端编译器 SDK 归档：
 
-- `cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz`（附带 `.sha256` 校验文件，详见下文 [浏览器端 Wasm 编译器 SDK](#浏览器端-wasm-编译器-sdkwasm32-js-browser-compiler-sdk)）
+- `cjcj-v<version>-wasm32-js-browser-sdk.tar.gz`（附带 `.sha256` 校验文件，详见下文 [浏览器端 Wasm 编译器 SDK](#浏览器端-wasm-编译器-sdkwasm32-js-browser-compiler-sdk)）
 
 ---
 
@@ -81,9 +81,9 @@ wasmtime hello.wasm
 
 ### 2. 编译并运行 `wasm32-js` 模块与进程内单元测试
 
-自 `v0.0.10` 起，`wasm32-js` 由 JavaScript 直接驱动，宿主接入方式与 Go 的 `wasm_exec.js` 和 Emscripten 生成的 JavaScript 脚本类似。编译器生成的 `.mjs` 通过原生 `cj.*` 宿主 ABI 提供标准输入输出、时钟、随机数和进程参数等服务。生成的 Wasm 模块有 **0 个 `wasi_snapshot_preview1` 导入**，无需 WASI 适配层。
+`wasm32-js` 由 JavaScript 直接驱动，宿主接入方式与 Go 的 `wasm_exec.js` 和 Emscripten 生成的 JavaScript 脚本类似。编译器生成的 `.mjs` 通过原生 `cj.*` 宿主 ABI 提供标准输入输出、时钟、随机数和进程参数等服务，生成的 Wasm 模块包含 **0 个 `wasi_snapshot_preview1` 导入**，无需 WASI 适配层。
 
-`wasm32-wasi`、`wasm32-wasip2` 和 `wasm32-wasip3` 仍使用标准 WASI 接口。部署时为 JS 目标配套更新 `.wasm` 和 `.mjs`，为 WASI 目标选择对应版本的 WASI 宿主。
+`wasm32-wasi`、`wasm32-wasip2` 和 `wasm32-wasip3` 使用标准 WASI 接口。部署时，JS 目标需保持 `.wasm` 与配套 `.mjs` 来自同一版本 SDK，WASI 目标按目标版本选择对应的 WASI 宿主。
 
 ```cangjie
 // hello_js.cj
@@ -116,7 +116,7 @@ console.log(imports.filter(i => i.module === "wasi_snapshot_preview1").length); 
 JS
 ```
 
-自 `v0.0.7` 起，`wasm32-js` 还内置了完全不依赖文件系统的纯内存进程内 `std.unittest` 运行器，可直接使用 `--test` 编译并执行 `@Test` 测试套件与 `@Bench` 基准测试（文件报告输出选项与多 Worker 进程选项会在配置阶段被显式拒绝）：
+`wasm32-js` 内置不依赖文件系统的纯内存进程内 `std.unittest` 运行器，可直接使用 `--test` 编译并执行 `@Test` 测试套件与 `@Bench` 基准测试（文件报告输出选项与多 Worker 进程选项会在配置阶段被显式拒绝）：
 
 ```bash
 cjc --target=wasm32-js --test -O2 math_test.cj -o math_test.wasm
@@ -198,9 +198,9 @@ wasmtime run -W exceptions=y -W component-model-async=y -S p3=y -S http=y -S inh
 
 ## 浏览器端 Wasm 编译器 SDK（`wasm32-js` Browser Compiler SDK）
 
-自 `v0.0.8` 起，`cjcj` 提供纯 ES Module 架构的**浏览器端编译器 SDK**（发布包 `cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz`，内含 `cjc-browser-sdk.mjs`、`cjc-browser-sdk.d.ts`、`cjc-compiler.{wasm,mjs}`、`llvm-wasm-backend.{wasm,mjs}`、84 个带 SHA-256 清单校验的 `wasm32_js_cjnative` 标准库 `.cjo`/`.a` 资产以及开箱即用的交互式 `playground.html` / `playground.mjs`）。`cjc-browser-sdk.mjs` 零 Node.js 专属模块依赖，可直接用于浏览器 `<script type="module">`、Web Worker、Vite、esbuild 与 Webpack。
+`cjcj` 提供纯 ES Module 架构的**浏览器端编译器 SDK**（发布包 `cjcj-v<version>-wasm32-js-browser-sdk.tar.gz`，内含 `cjc-browser-sdk.mjs`、`cjc-browser-sdk.d.ts`、`cjc-compiler.{wasm,mjs}`、`llvm-wasm-backend.{wasm,mjs}`、带 SHA-256 清单校验的 `wasm32_js_cjnative` 标准库 `.cjo`/`.a` 资产以及开箱即用的交互式 `playground.html` / `playground.mjs`）。`cjc-browser-sdk.mjs` 零 Node.js 专属模块依赖，可直接用于浏览器 `<script type="module">`、Web Worker、Vite、esbuild 与 Webpack。
 
-`v0.0.10` 的浏览器 SDK 与命令行生成的适配器使用相同的 `cj.*` 接口。连续提交不同源码时，编译器会清理上次编译的源文件和临时 LLVM IR，并在成功或失败后释放编译上下文。
+浏览器 SDK 与命令行生成的适配器使用相同的 `cj.*` 接口。连续提交不同源码时，编译器会清理上次编译的源文件和临时 LLVM IR，并在成功或失败后释放编译上下文。
 
 ### 1. 双模式 100% 浏览器内编译管线（`fast` 与 `llvm`）
 
@@ -209,7 +209,7 @@ SDK 通过 `backendMode: 'fast' | 'llvm' | 'auto'` 支持两种完全在浏览�
 | 模式 | `backendMode` | 编译管线与适用场景 |
 |---|---|---|
 | **快速单模块模式** | `'fast'` | 仅加载 `cjc-compiler.wasm`，通过内置 `wasmemit` 直接由 CHIR 生成 `.wasm` 字节码（未挂载 `llvmBackend` 时默认使用 `O0` 以免内联未支持内建），适合毫秒级语法验证、轻量教学示例与快速交互反馈。 |
-| **完整 LLVM 23 模式** | `'llvm'` | `cjc-compiler.wasm` 通过文本 IR 后端（`lltext`）产出 LLVM 23 IR，随后交由 Emscripten 编译的 `llvm-wasm-backend.wasm` 在浏览器内存中执行 **LLVM 23 优化（`-O0`/`-O1`/`-O2`/`-O3`/`-Os`/`-Oz`）+ 全部 46 个仓颉专用 Pass + 内存 `wasm-ld`（`lld::wasm::link`）静态归档链接**，完整支持全部 35 个 `wasm32-js` `std.*` 标准库包（如 `std.collection.HashMap`、`std.sort`）、纯仓颉 `rt_wasm` 运行时以及 `@JS` / `@JSExport` 互操作。 |
+| **完整 LLVM 23 模式** | `'llvm'` | `cjc-compiler.wasm` 通过文本 IR 后端（`lltext`）产出 LLVM 23 IR，随后交由 Emscripten 编译的 `llvm-wasm-backend.wasm` 在浏览器内存中执行 **LLVM 23 优化（`-O0`/`-O1`/`-O2`/`-O3`/`-Os`/`-Oz`）+ 仓颉专用 Pass + 内存 `wasm-ld`（`lld::wasm::link`）静态归档链接**，完整支持全部 36 个 `wasm32-js` `std.*` 标准库包（如 `std.collection.HashMap`、`std.sort`、`std.ast`）、纯仓颉 `rt_wasm` 运行时以及 `@JS` / `@JSExport` 互操作。 |
 | **自动选择** | `'auto'`（默认） | 配置了 `llvmBackend` / `llvmBackendUrl` 时优先使用完整 LLVM 23 管线，否则自动使用 `fast` 单模块管线。 |
 
 ### 2. 引擎特性探测与全量 `wasm32-js` 编译开关
@@ -269,11 +269,12 @@ const fastRes = await compiler.compileAndRun(
 console.log(fastRes.stdout, fastRes.stats.wasmSize);
 ```
 
-解压 `cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz` 后，可在本地通过任意支持 `application/wasm` MIME 类型的静态 HTTP 服务器直接打开内置的交互式演练场 `playground.html`：
+解压 `cjcj-v<version>-wasm32-js-browser-sdk.tar.gz` 后，可在本地通过任意支持 `application/wasm` MIME 类型的静态 HTTP 服务器直接打开内置的交互式演练场 `playground.html`：
 
 ```bash
-tar -xzf cjcj-v0.0.10-wasm32-js-browser-sdk.tar.gz
-python3 -m http.server -d cjcj-v0.0.10-wasm32-js-browser-sdk 8080
+VERSION="<version>"
+tar -xzf "cjcj-v${VERSION}-wasm32-js-browser-sdk.tar.gz"
+python3 -m http.server -d "cjcj-v${VERSION}-wasm32-js-browser-sdk" 8080
 # 浏览器访问 http://127.0.0.1:8080/playground.html
 ```
 
@@ -285,10 +286,10 @@ python3 -m http.server -d cjcj-v0.0.10-wasm32-js-browser-sdk 8080
 
 | 选项 | 说明 |
 |---|---|
-| `--target=wasm32-wasi` | 标准 WASI Preview 1 目标（同时支持 `wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1`），产出独立核心 Wasm 模块，内置 36 个 `std.*` 包（含 `std.fs` 与 `std.unittest`）。 |
-| `--target=wasm32-wasip2` | WASI 0.2 / Component Model 目标（同时支持 `wasm32-unknown-wasip2`），激活 `@When[wasm32_wasip2]`（同时保留 `@When[wasm32_wasi]` 与 `@When[wasm]` 为真），产出经 `wasm-tools` 编码与校验的 Command 或 Reactor 组件，内置 **37 个 `std.*` 包**（含 `std.net`）并支持 **25 个 `stdx.*` 包**（含 `stdx.net` 与 `stdx.net.http`）。不支持 `--wasm-threads`。 |
-| `--target=wasm32-wasip3` | WASI 0.3 / Component Model Async 目标（同时支持 `wasm32-unknown-wasip3`），默认开启 `--wasm-async` 并激活 `@When[wasm32_wasip3]`（同时保留 `@When[wasm32_wasi]` 与 `@When[wasm]` 为真），产出导出 `wasi:cli/run@0.3.0` 的 WASI 0.3 异步组件或 Reactor 组件，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`，内置 **37 个 `std.*` 包**与 **25 个 `stdx.*` 包**。不支持 `--wasm-threads`。 |
-| `--target=wasm32-js` | 面向浏览器 / JS 宿主的目标（同时支持 `wasm32-unknown-js`），激活 `@JS` / `@JSExport` 互操作注解（参见 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)），内置 **35 个 `std.*` 包**（含无文件系统依赖的 `std.unittest`）并自动生成流式加载 `.mjs` 适配脚本与 `.d.mts` 类型声明；随全部三个 `*-wasm` SDK 一同分发。 |
+| `--target=wasm32-wasi` | 标准 WASI Preview 1 目标（同时支持 `wasm32-wasip1`、`wasm32-unknown-wasi`、`wasm32-unknown-wasip1`），产出独立核心 Wasm 模块，内置 37 个 `std.*` 包（含 `std.ast`、`std.fs` 与 `std.unittest`）。 |
+| `--target=wasm32-wasip2` | WASI 0.2 / Component Model 目标（同时支持 `wasm32-unknown-wasip2`），激活 `@When[wasm32_wasip2]`（同时保留 `@When[wasm32_wasi]` 与 `@When[wasm]` 为真），产出经 `wasm-tools` 编码与校验的 Command 或 Reactor 组件，内置 **38 个 `std.*` 包**（含 `std.ast` 与 `std.net`）并支持 **25 个 `stdx.*` 包**（含 `stdx.net` 与 `stdx.net.http`）。不支持 `--wasm-threads`。 |
+| `--target=wasm32-wasip3` | WASI 0.3 / Component Model Async 目标（同时支持 `wasm32-unknown-wasip3`），默认开启 `--wasm-async` 并激活 `@When[wasm32_wasip3]`（同时保留 `@When[wasm32_wasi]` 与 `@When[wasm]` 为真），产出导出 `wasi:cli/run@0.3.0` 的 WASI 0.3 异步组件或 Reactor 组件，直连 `wasi:sockets@0.3.0` 与 `wasi:http@0.3.0`，内置 **38 个 `std.*` 包**与 **25 个 `stdx.*` 包**。不支持 `--wasm-threads`。 |
+| `--target=wasm32-js` | 面向浏览器 / JS 宿主的目标（同时支持 `wasm32-unknown-js`），激活 `@JS` / `@JSExport` 互操作注解（参见 [仓颉-JavaScript（Wasm）互操作](../FFI/cangjie-wasm-js.md)），内置 **36 个 `std.*` 包**（含 `std.ast` 与无文件系统依赖的 `std.unittest`）并自动生成流式加载 `.mjs` 适配脚本与 `.d.mts` 类型声明；随全部三个 `*-wasm` SDK 一同分发。 |
 | `--wasm-async` | 仅适用于 `wasm32-wasip3` 目标（且在该目标下默认开启；其他目标传入会报错），启用 Component Model 原生异步提升/降级与 `waitable-set` 运行时调度。 |
 | `--wasm-threads` | 适用于 `wasm32-wasi` 与 `wasm32-js` 目标（`wasm32-wasip2` 与 `wasm32-wasip3` 不支持），启用 WebAssembly Threads（原子指令与共享线性内存）并链接多线程 Wasm 运行时。 |
 | `--wasm-tail-call` | 仅适用于 Wasm 目标，启用 WebAssembly Tail Call（`+tail-call`）扩展指令。 |
@@ -314,16 +315,16 @@ python3 -m http.server -d cjcj-v0.0.10-wasm32-js-browser-sdk 8080
 6. **WASI / JS Threads 模式（`CjWasmThreads`）**：启用 `--wasm-threads` 后通过 `_Thread_local` 维护每线程阴影根栈与堆锁同步，并支持锁保护的多线程终结器队列排空；在 `wasm32-js` 下使用带完成标签校验的 Worker 线程池，配合 `--wasm-jspi` 时可在浏览器主线程以非阻塞 `WebAssembly.Suspending` 方式等待 Worker 结束。
 7. **JSPI 异步挂起与编译器全自动多栈并发隔离（`CjWasmJspi`）**：
    - **默认单栈非重叠守卫**：默认情况下通过 `cjw_jspi_call` 在异步宿主 import 前后保存并恢复当前线程的阴影根栈（`__cj_root_top`）与飞行中异常状态，并显式拦截同一线程上的重叠挂起以防覆盖共享的线性内存 `__stack_pointer`。
-   - **实验性多栈并发 JSPI（`--experimental --wasm-stack-switching`）**：每次可挂起导出调用通过无栈帧（frameless）入口桩进入 `cjw_jspi_entry`，在托管堆外分配独立的 16 字节对齐 **1 MiB 向下增长线性栈**（栈底带 4 KiB 哨兵保护区并执行栈边界检查），参数与返回值通过每次调用独立的堆块传递并在正常返回或异常展开时自动释放；自 `v0.0.8` 起，编译器自动沿可挂起导出到可挂起导入之间的调用链（含跨包调用与间接调用）克隆携带纤程 owner 参数的函数变体以调用 `cjw_jspi_fiber_call`，并对所有普通导出统一接入重入与归属守卫。挂起期间纤程的独立阴影根链、TLAB、线程 ID 与异常对象保留在 `cjw_trace_contexts` 中供 GC 精确枚举，同时按 Worker 维护 `CJ_MCC_ExclusiveScope` 嵌套深度，安全支撑多个异步 JSPI 导出并发交错挂起与宿主重入。
+   - **实验性多栈并发 JSPI（`--experimental --wasm-stack-switching`）**：每次可挂起导出调用通过无栈帧（frameless）入口桩进入 `cjw_jspi_entry`，在托管堆外分配独立的 16 字节对齐 **1 MiB 向下增长线性栈**（栈底带 4 KiB 哨兵保护区并执行栈边界检查），参数与返回值通过每次调用独立的堆块传递并在正常返回或异常展开时自动释放。编译器自动沿可挂起导出到可挂起导入之间的调用链（含跨包调用与间接调用）克隆携带纤程 owner 参数的函数变体以调用 `cjw_jspi_fiber_call`，并对所有普通导出统一接入重入与归属守卫。挂起期间纤程的独立阴影根链、TLAB、线程 ID 与异常对象保留在 `cjw_trace_contexts` 中供 GC 精确枚举，同时按 Worker 维护 `CJ_MCC_ExclusiveScope` 嵌套深度，安全支撑多个异步 JSPI 导出并发交错挂起与宿主重入。
 
 ---
 
-## Wasm32 垃圾回收、自举纯仓颉堆与运行时改进
+## Wasm32 垃圾回收与纯仓颉运行时
 
-不同于原生平台的 [分代并发 ZGC](../concurrency/zgc_runtime.md)，Wasm32 平台采用专为线性内存设计的**非移动精确标记-清除（Non-Moving Mark-Sweep）回收器**，并在 `v0.0.8` 中将单线程目标的默认堆实现全面切换为纯仓颉编写的自举包 **`rt_wasm`**：
+不同于原生平台的 [分代并发 ZGC](../concurrency/zgc_runtime.md)，Wasm32 平台采用专为线性内存设计的**非移动精确标记-清除（Non-Moving Mark-Sweep）回收器**，四个单线程目标默认使用纯仓颉编写的自举运行时包 **`rt_wasm`**：
 
-- **默认启用纯仓颉自举堆 `rt_wasm`（`CJW_SELFHOST_HEAP=ON`）**：自 `v0.0.8` 起，`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 与 `wasm32-js` 全部四个单线程 Wasm32 目标默认开启 `CJW_SELFHOST_HEAP=ON`，由 `cjc --freestanding -O2` 直接将纯仓颉 `rt_wasm` 包编译进 `libcangjie-runtime.a`，原生定义 `CJ_MCC_New*`、`CJ_MCC_OnFinalizerCreated`、`cjw_collect`、`cjw_arena_bytes` 与 `cjw_tlab_return` 等分配与回收入口，完整对齐 `CJ_WASM_GOGC`、`cjw_gc_set_hook` 周期回调、`CJ_WASM_GC_VERIFY` 退出堆校验与 `CJ_WASM_HEAP_REDZONE` 16 字节尾红区检查（源码构建时可通过 `-DCJW_SELFHOST_HEAP=OFF` 显式切回 C 堆对照臂；开启 `--wasm-threads` / `CJW_THREADS=ON` 时自动使用多线程 C 堆实现）。
-- **静态体积与阴影根栈帧压缩（`v0.0.8`）**：运行时静态 BSS 与代码段瘦身配合编译器将同一函数的阴影根栈区间合并为单个 `alloca` 并跳过无变化根槽写入，使 `v0.0.8` 生成的 `.wasm` 二进制体积相对 `v0.0.7` 缩减 **`16.7%`**（约 `1.00 MB` vs `1.20 MB`），初始线性内存页数由 `27` 页（`1,728 KiB`）降至 **`19` 页（`1,216 KiB`，`-29.6%`）**；启用纯仓颉 `rt_wasm` 堆相对 C 堆仅增加 **`+3.5 KiB`（`+0.35%`）** 二进制体积。
+- **纯仓颉自举堆 `rt_wasm`（默认 `CJW_SELFHOST_HEAP=ON`）**：`wasm32-wasi`、`wasm32-wasip2`、`wasm32-wasip3` 与 `wasm32-js` 四个单线程 Wasm32 目标默认由 `cjc --freestanding -O2` 将纯仓颉 `rt_wasm` 包直接编译进 `libcangjie-runtime.a`，原生定义 `CJ_MCC_New*`、`CJ_MCC_OnFinalizerCreated`、`cjw_collect`、`cjw_arena_bytes` 与 `cjw_tlab_return` 等分配与回收入口，支持 `CJ_WASM_GOGC`、`cjw_gc_set_hook` 周期回调、`CJ_WASM_GC_VERIFY` 退出堆校验与 `CJ_WASM_HEAP_REDZONE` 16 字节尾红区检查（源码构建时可通过 `-DCJW_SELFHOST_HEAP=OFF` 切换 C 堆实现；开启 `--wasm-threads` / `CJW_THREADS=ON` 时自动使用多线程 C 堆实现）。
+- **紧凑静态体积与阴影根栈帧合并**：运行时保持精简的静态 BSS 与初始线性内存占用，编译器将同一函数的阴影根栈区间合并为单个 `alloca` 并跳过无变化根槽写入，以降低 `.wasm` 二进制体积与根维护开销。
 - **线性内存堆布局与快速分配**：按 Wasm 页通过 `memory.grow` 按需扩展，内部划分为 4 KiB 块、分档小对象 size class、大对象连续块区间以及 8 字节粒度旁路位图；内置块内位图游标、4 级空闲区间索引、TLAB 批量分配与双位图交换（Double-Bitmap Swap）。
 - **精确根发现与 `TypeInfo` 闭环**：编译器最后一个 IR Pass 自动插入**阴影根栈（Shadow Root Frame, `CjwRootFrame`）**，结合静态根表与运行时内部根槽位枚举根集合，并在启动期初始化静态泛型 `TypeInfo` 及元组、函数类型、接口默认方法与泛型外层 `TypeInfo` 的运行时类型查询。
 - **Post-STW `~init()` 终结器、ZGC 对齐 `WeakRef` 与 OOM 兜底回收**：GC 标记阶段先判定对象存活状态并清理已失效的 `WeakRef` 弱引用，随后在 STW 结束后安全执行带锁保护的对象 `~init()` 终结器排空；线性内存无法继续扩容或慢路径分配失败前，运行时强制执行一次兜底全堆回收（Last-Ditch GC），确认无法腾出空间后才报告 OOM。
@@ -351,17 +352,18 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 ---
 
-## 标准库支持矩阵（`v0.0.10`）
+## 标准库支持矩阵
 
-下表列出 `v0.0.10` 的支持范围。当前标准库的 Wasm 包清单见 [cjcj-std 的 `libs/cmake/WasmStdPackages.cmake`](https://github.com/cjcj-dev/cjcj-std/blob/master/libs/cmake/WasmStdPackages.cmake)。
+当前标准库的 Wasm 包清单见 [cjcj-std 的 `libs/cmake/WasmStdPackages.cmake`](https://github.com/cjcj-dev/cjcj-std/blob/master/libs/cmake/WasmStdPackages.cmake)。
 
-- **`wasm32-wasip2` 与 `wasm32-wasip3`**：均内置 **37 个 `std.*` 包**（在 `wasm32-wasi` 全部 36 个包基础上分别提供基于 WASI 0.2 `wasi:sockets` 与 WASI 0.3 `wasi:sockets@0.3.0` 的 **`std.net`**）。
-- **`wasm32-wasi`**：共内置 **36 个 `std.*` 包**（35 个通用包 + WASI 文件系统 `std.fs`）。
-- **`wasm32-js`**：共内置 **35 个 `std.*` 包**（含无文件系统依赖的进程内 **`std.unittest`** 运行器，仅不含 `std.fs` 与 `std.net`）。
+- **`wasm32-wasip2` 与 `wasm32-wasip3`**：均内置 **38 个 `std.*` 包**（在 `wasm32-wasi` 全部 37 个包基础上分别提供基于 WASI 0.2 `wasi:sockets` 与 WASI 0.3 `wasi:sockets@0.3.0` 的 **`std.net`**）。
+- **`wasm32-wasi`**：共内置 **37 个 `std.*` 包**（36 个通用包 + WASI 文件系统 `std.fs`）。
+- **`wasm32-js`**：共内置 **36 个 `std.*` 包**（含纯仓颉 `std.ast` 与无文件系统依赖的进程内 **`std.unittest`** 运行器，仅不含 `std.fs` 与 `std.net`）。
 
 | 分类 | 标准库包 | `wasm32-wasi` | `wasm32-wasip2` | `wasm32-wasip3` | `wasm32-js` | 说明 |
 |---|---|---|---|---|---|---|
 | **核心与语言基础** | `std`、`std.core`、`std.overflow`、`std.convert`、`std.unicode` | ✅ | ✅ | ✅ | ✅ | 完整支持语言核心类型、异常（Wasm EH）与 Wasm SIMD128 加速字符串处理 |
+| **语法树与词法解析** | `std.ast` | ✅ | ✅ | ✅ | ✅ | 纯仓颉词法与语法解析实现，无需外部 C++ 解析库即可在四个 Wasm 目标上解析与操作 AST 节点 |
 | **数据结构与算法** | `std.collection`、`std.collection.concurrent`、`std.sort`、`std.binary`、`std.math`、`std.math.numeric`、`std.random` | ✅ | ✅ | ✅ | ✅ | 纯计算集合、并发集合与跨包内联大小端读写均可用 |
 | **I/O、环境与时间** | `std.console`、`std.io`、`std.env`、`std.argopt`、`std.time` | ✅ | ✅ | ✅ | ✅ | 基于 WASI Preview 1/2/3 或 JS 宿主适配与标准 POSIX `clock_nanosleep` 实现 |
 | **文件系统** | `std.fs` | ✅ | ✅ | ✅ | ❌ | 依赖 WASI 宿主预打开目录（preopened dirs） |
@@ -374,12 +376,12 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 | **单元测试支撑与进程内运行器** | `std.unittest`、`std.unittest.{common,diff,mock,mock.internal,prop_test}` | ✅ | ✅ | ✅ | ✅ | 宏展开在宿主端执行，四个 Wasm 目标均支持以 `--test` 直接在进程内执行 `@Test` 测试套件（`wasm32-js` 采用纯内存无文件系统实现） |
 | **进程与动态反射** | `std.process`、`std.posix`、`std.reflect` | ❌ | ❌ | ❌ | ❌ | WebAssembly 沙箱不支持宿主子进程派生、完整 POSIX 进程控制、动态库加载与动态反射 |
 
-> **当前 Wasm32 运行时已知边界**
->
-> - Wasm32 不支持 [Local Mode](../local_mode/local_mode.md) 的局部区域分配。启用 `--enable-local-mode` 时，若同时指定 `--cfg "local_mode_api=on"`，编译器在检查选项时即报错。否则，只有在生成代码时需要局部区域支持才会报错。
-> - `wasm32-wasip2` 与 `wasm32-wasip3` 组件不支持 `--wasm-threads`；`wasm32-wasip3` 核心 Wasm 纤程在 `waitable-set` 上嵌套挂起时遵循 LIFO 恢复顺序。
-> - Wasm32 GC 为非移动、非分代、单周期同步 Mark-Sweep；线性内存按 WebAssembly 规范只增不减（回收空间留在堆内部空闲表复用，不归还宿主）。
-> - 不支持动态库运行时加载（`LoadCJLibrary`）与 `std.reflect` 动态元数据反射；`WeakRef` 弱引用清理与 post-STW `~init()` 终结器已完整可用。
+### Wasm32 运行时已知边界
+
+- Wasm32 不支持 [Local Mode](../local_mode/local_mode.md) 的局部区域分配。启用 `--enable-local-mode` 时，若同时指定 `--cfg "local_mode_api=on"`，编译器在检查选项时即报错。否则，只有在生成代码时需要局部区域支持才会报错。
+- `wasm32-wasip2` 与 `wasm32-wasip3` 组件不支持 `--wasm-threads`；`wasm32-wasip3` 核心 Wasm 纤程在 `waitable-set` 上嵌套挂起时遵循 LIFO 恢复顺序。
+- Wasm32 GC 为非移动、非分代、单周期同步 Mark-Sweep；线性内存按 WebAssembly 规范只增不减（回收空间留在堆内部空闲表复用，不归还宿主）。
+- 不支持动态库运行时加载（`LoadCJLibrary`）与 `std.reflect` 动态元数据反射；`WeakRef` 弱引用清理与 post-STW `~init()` 终结器均已可用。
 
 ---
 
@@ -387,7 +389,7 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 每次发布均附带一份平台无关的独立扩展库归档 **`cjcj-stdx-<version>-wasm.zip`**（面向四大 Wasm 目标生成静态 `.cjo` 与 `.a` 产物）：
 
-- `wasm32_wasip3_cjnative/static/stdx/`：**25 个 `stdx.*` 包**（`v0.0.8` 新增，含直连 `wasi:http@0.3.0` 的 `stdx.net` 与 `stdx.net.http`）
+- `wasm32_wasip3_cjnative/static/stdx/`：**25 个 `stdx.*` 包**（含直连 `wasi:http@0.3.0` 的 `stdx.net` 与 `stdx.net.http`）
 - `wasm32_wasip2_cjnative/static/stdx/`：**25 个 `stdx.*` 包**（含基于 WASI 0.2 `wasi:http/outgoing-handler` 的 `stdx.net` 与 `stdx.net.http`）
 - `wasm32_wasi_cjnative/static/stdx/`：**23 个 `stdx.*` 包**
 - `wasm32_js_cjnative/static/stdx/`：**20 个 `stdx.*` 包**
@@ -410,14 +412,16 @@ wasmtime --env CJ_WASM_GOGC=200 --env CJ_WASM_GC_STATS=1 hello.wasm
 
 ### 下载并在命令行中链接 Wasm32 `stdx`
 
-1. 下载并解压 `cjcj-stdx-0.0.10-wasm.zip`：
+1. 从 [GitHub Releases](https://github.com/cjcj-dev/cjcj/releases/latest) 下载并解压 `cjcj-stdx-<version>-wasm.zip`：
 
 ```bash
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-stdx-0.0.10-wasm.zip
-curl -fLO https://github.com/cjcj-dev/cjcj/releases/download/v0.0.10/cjcj-stdx-0.0.10-wasm.zip.sha256
-sha256sum -c cjcj-stdx-0.0.10-wasm.zip.sha256
+VERSION="<version>"
 
-unzip cjcj-stdx-0.0.10-wasm.zip -d "$HOME/.local/cjcj-stdx-wasm"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-stdx-${VERSION}-wasm.zip"
+curl -fLO "https://github.com/cjcj-dev/cjcj/releases/download/v${VERSION}/cjcj-stdx-${VERSION}-wasm.zip.sha256"
+sha256sum -c "cjcj-stdx-${VERSION}-wasm.zip.sha256"
+
+unzip "cjcj-stdx-${VERSION}-wasm.zip" -d "$HOME/.local/cjcj-stdx-wasm"
 ```
 
 2. 编写使用 `stdx.encoding.json` 的示例程序 `json_demo.cj`：
@@ -486,11 +490,3 @@ cjc --target=wasm32-wasip3 -O2 \
 
 wasmtime run -W exceptions=y -W component-model-async=y -S p3=y -S http=y -S inherit-network=y http_demo_p3.wasm
 ```
-
----
-
-## 后续演进方向
-
-1. **WASI 0.3 服务端 HTTP 世界与引擎级组件栈切换**：扩展面向无服务器网关的 `wasi:http/incoming-handler` 服务端组件支持，并在引擎支持 Component Model Threading / Stack Switching 后解除核心 Wasm 嵌套挂起纤程的 LIFO 恢复限制。
-2. **纯仓颉 `rt_wasm` 回收热循环加速**：进一步优化 `rt_wasm` 标记-清除热路径与小对象批量分配开销。
-3. **浏览器编译器 SDK 增量编译与 Worker 协作**：利用 `VirtualFileSystem` 变更追踪在浏览器内复用多包 `.cjo` 缓存，缩短连续交互编译延迟。

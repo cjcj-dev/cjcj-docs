@@ -17,6 +17,8 @@ Available subcommands:
   check            Check the dependencies
   update           Update cjpm.lock
   tree             Display the package dependencies in the source code
+  map              Generate a workspace map of packages, symbols, cycles and hotspots
+  show             Show symbol definitions, signatures and callers
   build            Compile the current module
   run              Compile and run an executable product
   test             Unittest a local package or module
@@ -58,7 +60,7 @@ cjpm build success
 
 ## 构建脚本
 
-`cjcj v0.0.11` 支持用 [build.cj](../../tools/cmd-tools/cjpm_build_script.html) 在编译前生成文件或准备本地库。脚本在宿主运行，用 `cjpm::` 指令指定输入变化时的重跑条件、编译选项和链接参数。使用 [cjcj-libs](../../tools/cmd-tools/cjcj_libs.html) 可以直接编译 C/C++、复用 CMake 工程或探测系统库。
+`cjpm` 支持用 [build.cj](../../tools/cmd-tools/cjpm_build_script.html) 在编译前生成文件或准备本地库。脚本在宿主运行，用 `cjpm::` 指令指定输入变化时的重跑条件、编译选项和链接参数。使用 [cjcj-libs](../../tools/cmd-tools/cjcj_libs.html) 可以直接编译 C/C++、复用 CMake 工程或探测系统库。
 
 ## `cjpm.toml` 配置文件说明
 
