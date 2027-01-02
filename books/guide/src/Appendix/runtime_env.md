@@ -2,7 +2,9 @@
 
 本节介绍仓颉运行时（`runtime`）提供的环境变量、异步 I/O 开关、运维日志与 GWP-Asan 内存检测配置。
 
-原生平台默认运行分代并发 ZGC 与全平台统一 M:N 轻线程调度器；关于完整的 ZGC 堆上限、软上限、物理页归还与并发回收线程调优参数（`cjSoftMaxHeapSize`、`cjDynamicSoftMaxHeapSize`、`cjUncommit`、`cjUncommitDelay`、`cjUseLargePages`、`cjHeapBacking`、`cjAllocateHeapAt`、`cjParallelGCThreads`、`cjConcGCThreads`、`cjYoungGCThreads`、`cjOldGCThreads`、`cjUseDynamicNumberOfGCThreads`、`cjMaxTenuringThreshold`、`cjZTenuringThreshold` 与 `MRT_GC_LOG`），请同时参阅 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)。若希望将运行时默认配置直接内嵌到可执行文件中，可在编译阶段使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（运行时环境变量仍具有更高优先级）。面向 WebAssembly 目标的 GC 调优与诊断变量（`CJ_WASM_GOGC`、`CJ_WASM_GC_STATS`、`CJ_WASM_GC_VERIFY` 等）见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-gc-环境变量)。
+原生平台默认使用分代并发 ZGC 与全平台统一 M:N 轻线程调度器。堆软上限、物理页归还、并发回收线程与 GC 周期日志等 ZGC 专项调优参数见 [分代并发 ZGC 运行时](../concurrency/zgc_runtime.md#环境变量调优手册)；如需将默认配置直接内嵌进可执行文件，可在编译时使用 [`--runtime-config <name>=<value>`](compile_options.md#--runtime-config-namevalue)（启动期环境变量仍具有更高优先级）。
+
+面向 WebAssembly 目标的 GC 调优与诊断变量（如 `CJ_WASM_GOGC`、`CJ_WASM_GC_STATS`、`CJ_WASM_GC_VERIFY`）见 [WebAssembly (Wasm32) 开发指南](../compile_and_build/wasm32.md#wasm32-gc-环境变量)。
 
 在 Linux shell 与 macOS shell 中，可以使用以下方式设置仓颉运行时提供的环境变量：
 
@@ -63,16 +65,6 @@ export cjRegionSize=1024kb
 export cjLargeThresholdSize=1024kb
 ```
 
-### `cjBackupGCInterval`
-
-指定定时兜底 Major GC（backup GC）的触发间隔，支持单位为 `s`、`ms`、`us`、`ns`，推荐单位为秒（`s`）。在分代并发 ZGC 下默认值为 `0`（禁用）；设为正值后，若运行时在该时间间隔内未触发 GC，则主动触发一次兜底回收。
-
-例如：
-
-```shell
-export cjBackupGCInterval=30s
-```
-
 ### `cjProcessorNum`
 
 指定仓颉线程的最大并发数，支持设置范围为 (0, CPU 核数 * 2]，超出范围的设置无效，仍旧使用默认值。调用系统 API 获取 cpu 核数，若成功默认值为 cpu 核数，否则默认值为 8。
@@ -95,7 +87,11 @@ export cjStackSize=256KB
 
 ### 传统堆水线 GC 兼容参数
 
-以下参数源于传统堆水线回收器模型，在默认分代并发 ZGC 运行时下仅作兼容保留。
+以下参数源于传统堆水线回收器模型，在默认纯仓颉分代并发 ZGC 运行时下仅作兼容保留，初始化路径不会据此改变 ZGC 调度策略或启动定时兜底回收。
+
+#### `cjBackupGCInterval`
+
+传统定时兜底 GC 间隔参数（支持单位 `s`、`ms`、`us`、`ns`）。当前纯仓颉分代并发 ZGC 运行时初始化不读取该环境变量以调度定时回收，仅在兼容配置键与 C 运行时初始化接口 `RuntimeParam` 的字段单位换算中保留。
 
 #### `cjExemptionThreshold`
 

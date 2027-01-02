@@ -47,7 +47,7 @@
 
 > **大小与时间单位语法**
 >
-> 大小类参数（如 `cjHeapSize`、`cjStackSize`）**必须携带单位**，支持 `KB` / `MB` / `GB`（大小写不敏感，如 `512MB`、`4GB`）。时间类参数（如 `cjBackupGCInterval`）支持 `ns` / `us` / `ms` / `s`。
+> 大小类参数（如 `cjHeapSize`、`cjStackSize`）**必须携带单位**，支持 `KB` / `MB` / `GB`（大小写不敏感，如 `512MB`、`4GB`）。时间类参数（如 `cjUncommitDelay`）支持 `ns` / `us` / `ms` / `s`。
 
 ### 1. 堆内存与物理页归还
 
@@ -76,7 +76,7 @@
 | `cjUseDynamicNumberOfGCThreads` | `1`（开启） | 是否动态按压力调整 GC 线程数；设为 `0` 切换为固定静态线程数。 |
 | `cjMaxTenuringThreshold` | `15`（范围 `0..16`） | 对象从年轻代晋升至老年代的最大年龄阈值。 |
 | `cjZTenuringThreshold` | `-1`（自动自适应，范围 `-1..15`） | 固定对象晋升年龄阈值；`-1` 表示由 ZGC 启发式自动选择。 |
-| `cjBackupGCInterval` | `0`（禁用） | 定时兜底 Major GC 触发间隔（如 `30s`）；默认不启用定时 GC。 |
+| `cjBackupGCInterval` | 兼容保留（未启用） | 兼容旧版配置键与 C API 参数结构字段；当前纯仓颉分代并发 ZGC 运行时初始化不读取该环境变量触发定时兜底回收。 |
 
 ### 3. 协程调度、网络后端与栈配置
 

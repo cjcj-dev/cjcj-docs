@@ -2600,14 +2600,19 @@ output-type = "static"
 
 5. 将二进制产物导入到目标平台，即可正常运行。
 
-对于 WebAssembly 工程，安装对应宿主平台的 `*-wasm` 整合 SDK 后，即可直接针对四个 Wasm32 目标执行交叉构建与测试：
+对于 WebAssembly 工程，安装对应宿主平台的 `*-wasm` 整合 SDK 后，可通过 `cjpm build --target=<triple>` 构建全部四个 Wasm32 目标：
 
 ```shell
-cjpm build --target=wasm32-js      # JavaScript 宿主（浏览器 / Node.js）
-cjpm build --target=wasm32-wasi    # WASI Preview 1
+cjpm build --target=wasm32-js      # JavaScript 宿主（浏览器 / Node.js，核心模块 + .mjs 适配器）
+cjpm build --target=wasm32-wasi    # WASI Preview 1（核心模块）
 cjpm build --target=wasm32-wasip2  # WASI 0.2 组件
 cjpm build --target=wasm32-wasip3  # WASI 0.3 异步组件
 ```
+
+运行与测试行为因产物形态不同而有所区分：
+
+- **核心模块目标（`wasm32-wasi`、`wasm32-js`）**：可直接执行 `cjpm run --target=...` 与 `cjpm test --target=...`，由 `cjpm` 自动通过 Node.js（按 `CJPM_WASM_NODE`、`$CANGJIE_HOME/tools/bin/node`、`PATH` 顺序查找）运行生成的 `.wasm` 或 `.mjs`。
+- **组件目标（`wasm32-wasip2`、`wasm32-wasip3`）**：产物为 WebAssembly 组件，Node.js 无法直接运行，`cjpm run` 与 `cjpm test` 会拒绝直接执行；构建测试产物请使用 `cjpm test --target=wasm32-wasip2 --no-run` 或 `cjpm test --target=wasm32-wasip3 --no-run`，随后改用组件运行时（如 Wasmtime）执行产物。
 
 如需在 Wasm32 工程中使用 `stdx` 扩展库，可在 `[target.<triple>.bin-dependencies]` 中引入平台无关的 `cjcj-stdx-<version>-wasm.zip` 解压目录，详见 [WebAssembly (Wasm32) 开发指南](../../guide/compile_and_build/wasm32.html)。
 
