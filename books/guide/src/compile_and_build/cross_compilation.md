@@ -45,8 +45,8 @@
 | `aarch64-apple-ios<number>-simulator` | `arm64-apple-ios<number>-simulator` | aarch64 架构 iOS 模拟器平台 | 同上 |
 | `x86_64-apple-ios<number>-simulator` | — | x86_64 架构 iOS 模拟器平台 | 同上 |
 | `wasm32-wasi` | `wasm32-wasip1`, `wasm32-unknown-wasi`, `wasm32-unknown-wasip1` | WebAssembly WASI Preview 1 目标（37 个 `std.*` 包） | 详见 [WebAssembly (Wasm32) 开发指南](./wasm32.md) |
-| `wasm32-wasip2` | `wasm32-unknown-wasip2` | WebAssembly WASI 0.2 / Component Model 目标（38 个 `std.*` 包，含 `std.net`） | 支持 `--wasm-wit`、`--wasm-world`、`--wasm-adapter` 及 `stdx.net.http` |
-| `wasm32-wasip3` | `wasm32-unknown-wasip3` | WebAssembly WASI 0.3 / Component Model Async 目标（38 个 `std.*` 包，直连 `wasi:sockets@0.3.0`） | 默认开启 `--wasm-async`，支持 `--wasm-wit` / `--wasm-world` / `--wasm-adapter` 及基于 `wasi:http@0.3.0` 的 `stdx.net.http` |
+| `wasm32-wasip2` | `wasm32-unknown-wasip2` | WebAssembly WASI 0.2 / Component Model 目标（38 个 `std.*` 包，含 `std.net`） | 支持 `--wasm-wit`、`--wasm-world`、`--wasm-adapter` 及独立 `stdx` 中的 `stdx.net.http` |
+| `wasm32-wasip3` | `wasm32-unknown-wasip3` | WebAssembly WASI 0.3 / Component Model Async 目标（38 个 `std.*` 包，直连 `wasi:sockets@0.3.0`） | 默认开启 `--wasm-async`，支持 `--wasm-wit` / `--wasm-world` / `--wasm-adapter` 及独立 `stdx` 中基于 `wasi:http@0.3.0` 的 `stdx.net.http` |
 | `wasm32-js` | `wasm32-unknown-js` | 浏览器 / JS 宿主 WebAssembly 目标（36 个 `std.*` 包，含无文件系统 `std.unittest`） | 随三个 `*-wasm` SDK 内置，支持 `@JS` / `@JSExport`、`--wasm-js-asset` 与浏览器端 `cjc-browser-sdk.mjs` |
 
 ---
